@@ -8,7 +8,7 @@
 // every intermediate stays far below 2^63.
 package chariot
 
-import "gno.land/p/vael/rng"
+import "gno.land/p/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/vael/rng"
 
 const (
 	// Teams is the number of teams in a race, one per house.
@@ -18,20 +18,20 @@ const (
 	// MaxLaps is the longest cup.
 	MaxLaps = 3
 
-	one  = 1_000_000     // fractions (form, drift, stamina) are millionths
-	lap  = 1_000_000_000 // progress is in billionths of a lap
-	base = 26_000_000    // a fair team's speed, millionths of a unit a second
-	halfBase = 13_000_000
-	cool     = 11_700_000 // the cool-down lap
-	lanes    = 8
-	ln       = 100 // lane positions are hundredths of a lane
-	laneStep = 16
-	lapA     = 38_396_348
-	lapB     = 8_325
-	distK    = 10_000_000
-	aheadGap = 36_310_666
-	bodyGap  = 24_207_111
-	clearGap = 19_365_689
+	one       = 1_000_000     // fractions (form, drift, stamina) are millionths
+	lap       = 1_000_000_000 // progress is in billionths of a lap
+	base      = 26_000_000    // a fair team's speed, millionths of a unit a second
+	halfBase  = 13_000_000
+	cool      = 11_700_000 // the cool-down lap
+	lanes     = 8
+	ln        = 100 // lane positions are hundredths of a lane
+	laneStep  = 16
+	lapA      = 38_396_348
+	lapB      = 8_325
+	distK     = 10_000_000
+	aheadGap  = 36_310_666
+	bodyGap   = 24_207_111
+	clearGap  = 19_365_689
 	whipTicks = 22
 
 	rLastLapWhip = 85_899_346
