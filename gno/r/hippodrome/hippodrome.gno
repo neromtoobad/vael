@@ -77,7 +77,25 @@ var (
 	held     int64 // Gold this realm owes: open pools and unclaimed payouts
 	pool     [32]byte
 	self     address
+	feed     []string // the last FeedKeep moves, as JSON objects
 )
+
+// FeedKeep is how many recent bets, whips and claims FeedJSON returns.
+const FeedKeep = 60
+
+// note keeps a move for the feed: kind, player, race, house, amount, tick.
+func note(kind string, who address, n, house int, amount int64, tick int) {
+	e := `{"kind":"` + kind + `","who":"` + who.String() + `","name":"` + vael.NameOf(who) + `","race":` + itoa(n) +
+		`,"house":` + itoa(house) + `,"amount":` + itoa64(amount) + `,"tick":` + itoa(tick) +
+		`,"height":` + strconv.FormatInt(runtime.ChainHeight(), 10) + `,"at":` + itoa64(time.Now().Unix()) + `}`
+	feed = append(feed, e)
+	if len(feed) > FeedKeep {
+		feed = feed[len(feed)-FeedKeep:]
+	}
+}
+
+// FeedJSON is the last FeedKeep bets, whips and claims by anyone, oldest first.
+func FeedJSON() string { return "[" + strings.Join(feed, ",") + "]" }
 
 func init(cur realm) { self = cur.Address() }
 
@@ -121,6 +139,7 @@ func Bet(cur realm, n, house int, amount int64) {
 	if fresh {
 		vael.MarkRaced(cross(cur), who)
 	}
+	note("bet", who, n, house, amount, 0)
 	chain.Emit("Bet", "race", itoa(n), "player", who.String(), "house", itoa(house), "amount", itoa64(amount))
 }
 
@@ -170,6 +189,7 @@ func Whip(cur realm, n, house int) int {
 	vael.CreditWhip(cross(cur), who, whipCost)
 	tick := int(now.Sub(r.StartedAt)/(100*time.Millisecond)) + 1
 	r.Whips = append(r.Whips, chariot.Whip{Tick: tick, House: house})
+	note("whip", who, n, house, whipCost, tick)
 	chain.Emit("Whip", "race", itoa(n), "player", who.String(), "house", itoa(house), "tick", itoa(tick))
 	return tick
 }
@@ -235,6 +255,7 @@ func ClaimRace(cur realm, n int) int64 {
 	r.Claimed += amount
 	held -= amount
 	vael.Transfer(cross(cur), who, amount)
+	note("claim", who, n, r.Result.Order[0], amount, 0)
 	chain.Emit("RaceClaimed", "race", itoa(n), "player", who.String(), "amount", itoa64(amount))
 	return amount
 }

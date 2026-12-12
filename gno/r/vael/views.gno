@@ -17,7 +17,7 @@ func RealmJSON() string {
 		`,"bank":` + itoa64(bank) + `,"gateToll":` + itoa64(gateToll) + `,"libraryMin":` + itoa64(libraryMin) +
 		`,"libraryMax":` + itoa64(libraryMax) + `,"nextRound":` + itoa(nextRound) + `,"rounds":` + itoa(roundsEver) +
 		`,"provenWins":` + itoa(winsJudged) + `,"supply":` + itoa64(token.TotalSupply()) +
-		`,"hippodrome":"` + hippodrome + `","houses":[`)
+		`,"hippodrome":"` + Hippodrome + `","houses":[`)
 	for h := 0; h < Houses; h++ {
 		if h > 0 {
 			b.WriteString(",")
@@ -105,3 +105,71 @@ func FavourOf(who address) int64 { return favourIn(current(), who) }
 
 // CurrentSeason is the running season's number.
 func CurrentSeason() int { return season }
+
+// NameOf is who's name on the leaderboard ("" if none).
+func NameOf(who address) string {
+	if v, ok := get(players, who.String()); ok {
+		return v.(*Player).Name
+	}
+	return ""
+}
+
+// BoardJSON is season n's leaderboard: everyone who joined a house or earned
+// favour, best first (at most 200), and each house's favour and members.
+func BoardJSON(n int) string {
+	if n < 1 || n > season {
+		return `{"season":` + itoa(n) + `,"exists":false}`
+	}
+	s := seasonOf(n)
+	type row struct {
+		who    string
+		house  int
+		favour int64
+	}
+	var rows []row
+	seen := map[string]bool{}
+	add := func(k string) {
+		if seen[k] {
+			return
+		}
+		seen[k] = true
+		h := NoHouse
+		if v, ok := get(s.joined, k); ok {
+			h = v.(int)
+		}
+		var f int64
+		if v, ok := get(s.favourOf, k); ok {
+			f = v.(int64)
+		}
+		rows = append(rows, row{k, h, f})
+	}
+	s.joined.Iterate("", "", func(k string, _ any) bool { add(k); return false })
+	s.favourOf.Iterate("", "", func(k string, _ any) bool { add(k); return false })
+	for i := 1; i < len(rows); i++ {
+		for j := i; j > 0 && (rows[j].favour > rows[j-1].favour ||
+			rows[j].favour == rows[j-1].favour && rows[j].who < rows[j-1].who); j-- {
+			rows[j], rows[j-1] = rows[j-1], rows[j]
+		}
+	}
+	if len(rows) > 200 {
+		rows = rows[:200]
+	}
+	var b strings.Builder
+	b.WriteString(`{"season":` + itoa(n) + `,"exists":true,"ended":` + btoa(s.Ended) + `,"houses":[`)
+	for h := 0; h < Houses; h++ {
+		if h > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString(`{"id":` + itoa(h) + `,"favour":` + itoa64(s.Favour[h]) + `,"members":` + itoa(s.Members[h]) + `}`)
+	}
+	b.WriteString(`],"players":[`)
+	for i, r := range rows {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString(`{"address":"` + r.who + `","name":"` + NameOf(address(r.who)) + `","house":` + itoa(r.house) +
+			`,"favour":` + itoa64(r.favour) + `}`)
+	}
+	b.WriteString("]}")
+	return b.String()
+}

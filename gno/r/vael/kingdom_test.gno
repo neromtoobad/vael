@@ -243,8 +243,6 @@ func TestOwnerAndHippodrome(cur realm, t *testing.T) {
 	urequire.AbortsContains(t, cur, "owner", func() { vael.SetEntry(cross(cur), 0, 1) })
 	testing.SetRealm(testing.NewUserRealm(boss))
 	vael.SetEntry(cross(cur), 0, 30)
-	vael.SetHippodrome(cross(cur), hippo)
-	urequire.AbortsContains(t, cur, "set already", func() { vael.SetHippodrome(cross(cur), "gno.land/r/x/y") })
 	testing.SetRealm(testing.NewCodeRealm(hippo))
 	vael.MarkRaced(cross(cur), bob)
 	urequire.Equal(t, "true", field(vael.PlayerJSON(bob), "raced"))

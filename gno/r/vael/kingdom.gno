@@ -24,6 +24,10 @@ import (
 	"gno.land/p/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/vael/halls"
 )
 
+// Hippodrome is the one realm that may take bets and whips in Gold for the
+// kingdom. Fixed in the code, so nobody can swap it.
+const Hippodrome = "gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/hippodrome"
+
 const (
 	Houses    = 8
 	Library   = halls.Library // the Library is hall 8; it has no house
@@ -112,8 +116,6 @@ var (
 	houseWins   [Houses]int
 	roundsEver  int
 	winsJudged  int
-
-	hippodrome string // the Hippodrome realm's path, set once
 )
 
 // ---------- Players and houses ----------
@@ -378,7 +380,7 @@ func crownShare(s *Season, who address) share {
 // ---------- The Hippodrome's hooks ----------
 
 func onlyHippodrome(cur realm) {
-	if hippodrome == "" || cur.Previous().PkgPath() != hippodrome {
+	if cur.Previous().PkgPath() != Hippodrome {
 		panic("only the Hippodrome may do that")
 	}
 }
@@ -427,15 +429,6 @@ func SetSeasonHours(cur realm, hours int) {
 		panic("1 hour to 90 days")
 	}
 	seasonLen = time.Duration(hours) * time.Hour
-}
-
-// SetHippodrome names the Hippodrome realm. Once only, so it can't be swapped.
-func SetHippodrome(cur realm, path string) {
-	owner.AssertOwnedBy(cur.Previous().Address())
-	if hippodrome != "" {
-		panic("the Hippodrome is set already")
-	}
-	hippodrome = path
 }
 
 // ---------- Internals ----------

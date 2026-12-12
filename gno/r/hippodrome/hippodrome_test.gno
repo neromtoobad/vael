@@ -18,7 +18,6 @@ var (
 	bob   = testutils.TestAddress("bob")
 	carol = testutils.TestAddress("carol")
 	boss  = address("g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z")
-	path  = "gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/hippodrome"
 )
 
 // skip moves the clock forward (5 s a block).
@@ -37,8 +36,6 @@ func books(t *testing.T) {
 }
 
 func TestSetup(cur realm, t *testing.T) {
-	testing.SetRealm(testing.NewUserRealm(boss))
-	vael.SetHippodrome(cross(cur), path)
 	testing.SetRealm(testing.NewUserRealm(alice))
 	vael.Claim(cross(cur))
 	vael.Join(cross(cur), 2)
@@ -151,4 +148,13 @@ func atoi(s string) int {
 
 func num(json, key string) bool {
 	return strings.Contains(json, `"`+key+`":true`)
+}
+
+func TestFeed(t *testing.T) {
+	f := hippodrome.FeedJSON()
+	urequire.True(t, strings.HasPrefix(f, `[{"kind":"bet"`), f)
+	urequire.True(t, strings.Contains(f, `"kind":"whip"`))
+	urequire.True(t, strings.Contains(f, `"kind":"claim"`))
+	b := vael.BoardJSON(1)
+	urequire.True(t, strings.Contains(b, `"players":[{"address":"`+bob.String()), b)
 }
