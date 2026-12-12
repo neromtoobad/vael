@@ -32,3 +32,8 @@ export function roundRng(): Rng {
   hallPlay.moves = [];
   return new Rng(hallPlay.seed ?? Math.floor(Math.random() * 4294967296));
 }
+/** The seed for the round about to start (the chain's, a random one in practice), with the recorded moves cleared. */
+export function roundSeed(): number {
+  hallPlay.moves = [];
+  return hallPlay.seed ?? Math.floor(Math.random() * 4294967296);
+}

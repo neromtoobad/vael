@@ -4,6 +4,9 @@
 // its tongue flickers, its eyes go red and it hisses. Be out of the basket when it lunges. A bite costs the handful
 // and one of three lives. Its tells shorten as the sand runs, and from the second quarter it starts to feint.
 // Bank thirty coins in sixty seconds to win.
+//
+// The round runs on the kingdom's rules (judges.ts, AspSim): a 50 ms clock, the asp's moods drawn from the round's
+// seed, and every press and release recorded by its tick, so the kingdom replays the same round and decides the win.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -12,6 +15,8 @@ import { FireLight, Flames, type FlameSpot } from '../realm/fire.tsx';
 import type { Room } from '../realm/rooms.ts';
 import { keys, usePlay } from '../realm/play.ts';
 import { gameKeys, gameUi, register, session, type Result } from './host.ts';
+import { ASP_FULL, ASP_TICK, AspSim, pushDigits } from './judges.ts';
+import { hallPlay, roundSeed } from './seeded.ts';
 import './asp.css';
 
 const AT: [number, number] = [0, -10]; // the station, matches rooms.ts
@@ -269,6 +274,10 @@ function rustle() { burst(1900 + Math.random() * 500, 0.9, 0.035, 0.22); }
 function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
   const camera = useThree((s) => s.camera);
   const mats = useMats();
+  // The round itself: the kingdom's rules on the round's seed, the ticks where the key went down or up, and the time
+  // carried over to the next tick.
+  const sim = useMemo(() => new AspSim(roundSeed()), []);
+  const ticks = useRef({ acc: 0, down: false, toggles: 0 });
   const st = useRef({
     t: 0, left: TIME, banked: 0, hand: 0, lives: LIVES, reach: 0, held: false, stun: 0, coinT: 0,
     mood: 'sway' as Mood, moodT: 0, moodLen: 3.0, feint: false, shake: 0, over: false, overT: 0, struck: false, bitT: -9,
@@ -290,13 +299,6 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
   const REST = useMemo(() => new THREE.Vector3(0.55, RIM + 0.28, 1.15), []);
   const DEEP = useMemo(() => new THREE.Vector3(0.05, TOP + BH * 0.68, 0.12), []);
   const SHOULDER = useMemo(() => new THREE.Vector3(0.75, RIM + 0.95, 2.6), []);
-
-  const pickMood = (s: typeof st.current) => {
-    // How hard: 0 at the start, 1 at the end.
-    const k = Math.min(1, s.t / TIME);
-    s.mood = 'sway'; s.moodT = 0; s.moodLen = THREE.MathUtils.lerp(1.9, 1.0, k) + Math.random() * THREE.MathUtils.lerp(1.8, 1.2, k);
-  };
-  const tellLen = (s: typeof st.current) => THREE.MathUtils.lerp(0.75, 0.28, Math.min(1, s.t / TIME)) * (0.9 + Math.random() * 0.2);
 
   const drive = (time: number, dt: number, p: Pose) => {
     const s = st.current;
@@ -338,13 +340,9 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
     }
   };
 
-  const bank = (s: typeof st.current) => {
-    if (s.hand <= 0) return;
-    let add = s.hand, bonus = '';
-    if (s.hand >= 6) { add += 2; bonus = `Greedy hand! +2`; }
-    for (let i = 0; i < Math.min(add, 8); i++) clink(0.9 + Math.random() * 0.25, i * 0.045, 0.9);
-    s.banked += add; s.hand = 0;
-    ui.set({ banked: s.banked, hand: 0, bonus, line: s.banked >= TARGET ? 'Thirty! Push your luck, or sit pretty.' : ['Safe.', 'Into the pile.', 'It saw that.', 'Again?'][Math.floor(Math.random() * 4)] });
+  const banked = () => {
+    for (let i = 0; i < Math.min(sim.lastBank, 8); i++) clink(0.9 + Math.random() * 0.25, i * 0.045, 0.9);
+    ui.set({ banked: sim.banked, hand: 0, bonus: sim.lastBonus ? 'Greedy hand! +2' : '', line: sim.banked >= TARGET ? 'Thirty! Push your luck, or sit pretty.' : ['Safe.', 'Into the pile.', 'It saw that.', 'Again?'][Math.floor(Math.random() * 4)] });
   };
 
   useFrame(({ clock }, dt) => {
@@ -352,81 +350,66 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
     dt = Math.min(dt, 0.05);
     const ks = gameKeys();
     void ks;
-    // ---- The end: let the last moment breathe, then report once.
-    if (s.over) {
-      s.overT += dt;
-      s.held = false;
-    } else {
-      s.t += dt; s.left = Math.max(0, TIME - s.t);
+    // ---- The round, on the kingdom's 50 ms clock. The key is read once a tick; a change is recorded by its tick (the
+    // kingdom replays them), up to 128 of them: past that the key stays as it was, here and there.
+    const down = keys.has(' ') || keys.has('e') || keys.has('enter');
+    const c = ticks.current;
+    if (!sim.over) c.acc += dt * 1000;
+    while (c.acc >= ASP_TICK && !sim.over) {
+      c.acc -= ASP_TICK;
+      if (down !== c.down && c.toggles < 128) { c.down = down; c.toggles++; pushDigits(hallPlay.moves, sim.tick + 1, 2); }
+      for (const e of sim.step(c.down)) {
+        if (e === 'reach' || e === 'grab') rustle();
+        else if (e === 'bank') banked();
+        else if (e === 'coin') {
+          clink(1 + sim.hand * 0.04);
+          fill.current = Math.max(0, fill.current - 0.006);
+          const f = fly.current.find((x) => !x.on);
+          if (f) { f.on = true; f.t = 0; f.from.set((Math.random() - 0.5) * 0.4, TOP + BH * 0.7, (Math.random() - 0.5) * 0.4); f.spin = Math.random() * 10; }
+          ui.set({ hand: sim.hand, bonus: '' });
+        } else if (e === 'tell') {
+          hiss(sim.moodLen / 1000 + 0.1);
+          if (sim.reach > ASP_FULL * 0.3) ui.set({ line: 'It is rearing. Pull your hand out.' });
+        } else if (e === 'feint') ui.set({ line: 'A feint. It’s toying with you.' });
+        else if (e === 'strike') { s.lunge = false; burst(900, 0.6, 0.12, 0.16); }
+        else if (e === 'bite') {
+          s.shake = 0.9; s.bitT = clock.elapsedTime;
+          burst(160, 2, 0.4, 0.2); burst(2600, 1, 0.12, 0.08); voice('man', 7, 0, true);
+          ui.set({ lives: sim.lives, hand: 0, flash: performance.now(), line: sim.lives > 0 ? ['Bitten! The handful’s gone.', 'Its fangs found you.', 'That one drew blood.'][LIVES - sim.lives - 1] ?? 'Bitten!' : 'Bitten a third time. The asp keeps the rest.' });
+        } else if (e === 'snap') {
+          burst(420, 1, 0.06, 0.1); // its jaws close on nothing
+          if (sim.reach < ASP_FULL * 0.05 && !sim.feint) ui.set({ line: ['Missed you!', 'Too slow, snake.', 'It snaps at the air.'][Math.floor(Math.random() * 3)] });
+        } else if (e === 'over' && sim.lives > 0) ui.set({ line: 'The sand is out.' });
+      }
+      // The scene follows the round: its clock and the asp's mood are set on each tick and run on between them.
+      s.t = sim.t / 1000; s.moodT = sim.moodT / 1000; s.moodLen = sim.moodLen / 1000;
+      s.feint = sim.feint; s.stun = sim.stun / 1000; s.hand = sim.hand; s.banked = sim.banked; s.lives = sim.lives;
+      if (s.mood !== sim.mood) { s.mood = sim.mood; if (sim.mood !== 'strike') s.lunge = false; }
+      s.struck = sim.struck; s.held = sim.held; s.needRelease = sim.needRelease;
+      if (sim.over && !s.over) { s.over = true; s.overT = 0; }
+    }
+    if (s.over) { s.overT += dt; s.held = false; }
+    else {
+      s.moodT += dt; s.stun = Math.max(0, s.stun - dt);
+      s.left = Math.max(0, TIME - s.t - c.acc / 1000);
       if (Math.ceil(s.left) !== Math.ceil(ui.state.left)) ui.set({ left: s.left });
     }
-    s.stun = Math.max(0, s.stun - dt);
-    const down = keys.has(' ') || keys.has('e') || keys.has('enter');
-    if (!down) { s.needRelease = false; s.told = false; }
+    if (!down) s.told = false;
     // Holding on through a bite (or through the start card) does nothing until you let go: say so, once.
-    else if (s.needRelease && s.stun <= 0 && !s.over && !s.told) { s.told = true; ui.set({ line: 'Let go, then hold again to reach in.' }); }
-    const want = !s.over && s.stun <= 0 && !s.needRelease && down;
-    if (want && !s.held) rustle();
-    if (!want && s.held) bank(s);
-    s.held = want;
-    // ---- Your arm: out to the basket and down into the gold, back to rest.
-    const prev = s.reach;
-    s.reach = THREE.MathUtils.clamp(s.reach + (s.held ? dt / 0.32 : -dt / 0.22), 0, 1);
+    else if (sim.needRelease && sim.stun <= 0 && !s.over && !s.told) { s.told = true; ui.set({ line: 'Let go, then hold again to reach in.' }); }
+    // ---- Your arm follows the round's reach, eased between ticks.
+    s.reach += (sim.reach / ASP_FULL - s.reach) * Math.min(1, dt / 0.05);
     const e = s.reach < 0.5 ? 2 * s.reach * s.reach : 1 - Math.pow(-2 * s.reach + 2, 2) / 2;
     handPos.lerpVectors(REST, DEEP, e);
     handPos.y += Math.sin(e * Math.PI) * 0.35; // over the rim, then down
-    if (s.reach >= 1 && prev < 1) rustle();
-    // Coins come out while your hand is in the heap: one, then quicker.
-    if (s.reach >= 1) {
-      s.coinT += dt;
-      const every = Math.max(0.3, 0.55 - s.hand * 0.025);
-      if (s.coinT > every) {
-        s.coinT -= every; s.hand++; // keep the remainder, so the take does not depend on the frame rate
-        clink(1 + s.hand * 0.04);
-        fill.current = Math.max(0, fill.current - 0.006);
-        const f = fly.current.find((x) => !x.on);
-        if (f) { f.on = true; f.t = 0; f.from.set((Math.random() - 0.5) * 0.4, TOP + BH * 0.7, (Math.random() - 0.5) * 0.4); f.spin = Math.random() * 10; }
-        ui.set({ hand: s.hand, bonus: '' });
-      }
-    } else s.coinT = 0;
-    // ---- The asp's mind.
-    s.moodT += dt;
-    if (!s.over) {
-      if (s.mood === 'sway' && s.moodT > s.moodLen) {
-        s.mood = 'tell'; s.moodT = 0; s.moodLen = tellLen(s);
-        // Feints come in after the first quarter, more often toward the end.
-        s.feint = s.t > TIME * 0.25 && Math.random() < 0.18 + 0.22 * (s.t / TIME);
-        hiss(s.moodLen + 0.1);
-        if (s.reach > 0.3) ui.set({ line: 'It is rearing. Pull your hand out.' });
-      } else if (s.mood === 'tell' && s.moodT > s.moodLen) {
-        if (s.feint && Math.random() < 0.6) { s.mood = 'settle'; s.moodT = 0; ui.set({ line: 'A feint. It’s toying with you.' }); }
-        else { s.mood = 'strike'; s.moodT = 0; s.struck = false; s.lunge = false; burst(900, 0.6, 0.12, 0.16); }
-      } else if (s.mood === 'strike' && !s.struck && s.moodT > 0.08) {
-        s.struck = true;
-        if (s.reach > 0.35 && !s.feint) {
-          // Bitten.
-          s.lives--; s.hand = 0; s.stun = 1.1; s.needRelease = true; s.held = false; s.shake = 0.9; s.bitT = clock.elapsedTime;
-          burst(160, 2, 0.4, 0.2); burst(2600, 1, 0.12, 0.08); voice('man', 7, 0, true);
-          ui.set({ lives: s.lives, hand: 0, flash: performance.now(), line: s.lives > 0 ? ['Bitten! The handful’s gone.', 'Its fangs found you.', 'That one drew blood.'][LIVES - s.lives - 1] ?? 'Bitten!' : 'Bitten a third time. The asp keeps the rest.' });
-          if (s.lives <= 0) s.over = true;
-        } else {
-          burst(420, 1, 0.06, 0.1); // its jaws close on nothing
-          if (s.reach < 0.05 && !s.feint) ui.set({ line: ['Missed you!', 'Too slow, snake.', 'It snaps at the air.'][Math.floor(Math.random() * 3)] });
-        }
-      } else if (s.mood === 'strike' && s.moodT > 0.42) { s.mood = 'recoil'; s.moodT = 0; }
-      else if ((s.mood === 'recoil' || s.mood === 'settle') && s.moodT > (s.mood === 'recoil' ? 0.7 : 0.4)) pickMood(s);
-      // (Not when the third bite landed on this same frame: its line stands.)
-      if (s.left <= 0 && !s.over) { if (s.hand > 0) bank(s); s.over = true; ui.set({ line: 'The sand is out.' }); }
-    }
     // Once the round is over the asp stands down: no new tell, and a strike already in flight still draws back.
-    // (It used to freeze as it was, reared and red, for the last second and a half.)
     if (s.over) {
       if (s.mood === 'sway' || s.mood === 'tell') { s.mood = 'settle'; s.moodT = 0; }
       else if (s.mood === 'strike' && s.moodT > 0.42) { s.mood = 'recoil'; s.moodT = 0; }
     }
     if (s.over && s.overT > 1.6) {
-      const won = s.banked >= TARGET;
-      s.overT = -1e9;
+      const won = sim.banked >= TARGET;
+      s.overT = -1e9; s.banked = sim.banked; s.lives = sim.lives;
       end({ won, score: s.banked, grade: Math.min(1, (s.banked - TARGET) / 40 + 0.1), line: `${s.banked} coins banked${s.lives < LIVES ? `, bitten ${LIVES - s.lives} time${LIVES - s.lives > 1 ? 's' : ''}` : ', never bitten'}. ${won ? 'House Thorne pays its debts.' : `You needed ${TARGET}.`}` });
       return;
     }

@@ -175,8 +175,8 @@ func Enter(cur realm, hall int) int {
 }
 
 // Finish closes a round: the player, or anyone (as lost) once it is an hour
-// old. In a judged hall won and grade are ignored: moves (one digit per move,
-// e.g. "02110") are replayed against the seed and the kingdom decides. In the
+// old. In a judged hall won and grade are ignored: moves (base-36 digits,
+// e.g. "02110"; see p/vael/halls) are replayed against the seed and the kingdom decides. In the
 // other halls the player's word decides, and such a win earns no favour. A
 // Library round closed here (walking out) loses its wager to the bank.
 func Finish(cur realm, id int, won bool, grade int, moves string) bool {
@@ -547,10 +547,14 @@ func parseMoves(s string) []byte {
 	out := make([]byte, len(s))
 	for i := 0; i < len(s); i++ {
 		c := s[i]
-		if c < '0' || c > '9' {
-			panic("moves are digits, one per move")
+		switch {
+		case c >= '0' && c <= '9':
+			out[i] = c - '0'
+		case c >= 'a' && c <= 'z':
+			out[i] = c - 'a' + 10
+		default:
+			panic("moves are base-36 digits (0-9, a-z)")
 		}
-		out[i] = c - '0'
 	}
 	return out
 }

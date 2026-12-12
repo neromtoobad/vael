@@ -20,7 +20,7 @@ export function GameHud() {
   const h = hallHouse(room.house), lib = room.house === LIBRARY;
   const live = onChain(), cost = lib ? LIB_STAKE : entryOf(room.house);
   const short = live && held(room.house) < cost;
-  // Two halls are judged by the contract itself; in the others the chain can't see the game, so it takes the player's word.
+  // Four halls are judged by the kingdom itself (Signals, Cups, the Asp, the Forge); in the others the chain can't see the game, so it takes the player's word.
   const judged = !lib && JUDGED.includes(room.house);
   const style = { ['--c' as string]: h.colors[0], ['--c2' as string]: h.colors[1] };
   const toMint = () => { quitGame(); openPanel({ id: 'mint', verb: 'Visit', what: 'the Aldous Mint', panel: 'mint' }); };

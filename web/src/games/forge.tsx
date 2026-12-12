@@ -4,6 +4,9 @@
 // Perfect and good strikes draw the blade out; a miss cracks it. The steel cools and dims through each heat, the
 // rhythm quickens heat by heat and the third is syncopated. Then the quench, and the blade is judged:
 // quality 60% or better wins.
+//
+// Strikes are judged on the kingdom's rules (judges.ts): times in whole hundredths of a second, the third heat's swing
+// drawn from the round's seed. Every strike is recorded, so the kingdom replays the round and decides the win.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -13,6 +16,8 @@ import type { Room } from '../realm/rooms.ts';
 import { TOUCH, usePlay } from '../realm/play.ts';
 import { gameKeys, gameUi, register, session, type Result } from './host.ts';
 import './forge.css';
+import { FORGE_CREDIT, FORGE_END, FORGE_SWING_MS, FORGE_TOTAL, forgeBeats, forgeLetGo, forgeStrike, forgeSwing, pushDigits } from './judges.ts';
+import { hallPlay, roundSeed } from './seeded.ts';
 
 const AT: [number, number] = [0, -10];
 const TOP = 1.53;                         // anvil face
@@ -21,7 +26,6 @@ const FH = 1.42;                          // coal bed height
 const TR = new THREE.Vector3(3.7, 0, -0.5); // the quench trough
 const HEATS = 3, PER = 14, TOTAL = HEATS * PER;
 const IV = [0.92, 0.76, 0.7];             // beat interval per heat
-const PATTERN = [[1], [1], [1, 1, 0.5, 0.5, 1, 0.5, 0.5, 1]]; // the third heat swings
 
 // ---- Sounds.
 function ring(loud = 1, len = 1, f0 = 880 + Math.random() * 40) {
@@ -263,7 +267,10 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
   const camera = useThree((s) => s.camera);
   const m = useMats();
   useMemo(() => { ui.reset(); track.on = false; }, []);
+  // The third heat's swing, drawn from the round's seed (which also clears the recorded moves).
+  const pattern = useMemo(() => forgeSwing(roundSeed()), []);
   const st = useRef({
+    credit: 0, beatsMs: [] as number[], lastMs: -1e9,
     phase: 'heat' as Phase, pt: 0, heat: 0, T: 0.12, pump: 0, score: 0, grow: 0, judged: 0, perfects: 0, combo: 0,
     beats: [] as number[], done: [] as boolean[], spots: [] as number[], swing: 9, swingFrom: 0, angle: -0.4, shake: 0, flash: 0, squash: 0,
     cracks: [] as { u: number; v: number; a: number }[], shown: 0, built: 0, L: 0.7, hw: 0.11, tang: 0.06, th: 0.12, quench: 0, ended: false, clicks: 0,
@@ -327,16 +334,15 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
   };
 
   const schedule = (s: typeof st.current) => {
-    const iv = IV[s.heat], pat = PATTERN[s.heat];
-    s.beats = []; s.done = []; s.spots = [];
-    let t = iv * 2.2; // a two-beat count-in
-    for (let i = 0; i < PER; i++) { s.beats.push(t); s.done.push(false); s.spots.push([0.3, 0.6, 0.45, 0.75, 0.2, 0.55][(i + s.heat * 2) % 6]); t += iv * pat[i % pat.length]; }
+    s.beatsMs = forgeBeats(s.heat, pattern); s.lastMs = -1e9;
+    s.beats = s.beatsMs.map((ms) => ms / 1000); s.done = s.beats.map(() => false);
+    s.spots = s.beats.map((_, i) => [0.3, 0.6, 0.45, 0.75, 0.2, 0.55][(i + s.heat * 2) % 6]);
     track.beats = s.beats; track.done = s.done; track.on = true;
   };
 
   const judge = (s: typeof st.current, i: number, j: Judge, spot: THREE.Vector3) => {
     s.done[i] = true; s.judged++;
-    s.score += CREDIT[j]; s.grow += GROW[j];
+    s.score += CREDIT[j]; s.credit += FORGE_CREDIT[j]; s.grow += GROW[j];
     if (j === 'perfect') s.perfects++;
     s.combo = j === 'miss' ? 0 : s.combo + 1;
     if (j === 'miss') {
@@ -398,7 +404,7 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
         // Down under the water, held there, then lifted clear: eased at both ends, and the reveal starts from wherever it is.
         b.position.y = troughAt.y - sstep(s.quench / 0.25) * 0.42 + sstep((s.quench - 1) / 0.6) * 0.72;
         s.T = Math.max(0, s.T - dt * 2.2);
-        if (s.quench > 1.6) { s.phase = 'reveal'; s.pt = 0; V.from.copy(b.position); const q = s.score / TOTAL; ui.set({ phase: 'reveal', line: q >= 0.6 ? 'Out of the water, grey and true.' : s.cracks.length > 8 ? 'Out of the water. The cracks show.' : 'Out of the water. Not quite enough.' }); }
+        if (s.quench > 1.6) { s.phase = 'reveal'; s.pt = 0; V.from.copy(b.position); const q = Math.floor(s.credit / FORGE_TOTAL) / 100; ui.set({ phase: 'reveal', line: q >= 0.6 ? 'Out of the water, grey and true.' : s.cracks.length > 8 ? 'Out of the water. The cracks show.' : 'Out of the water. Not quite enough.' }); }
       } else if (u >= 1 && s.phase === 'carry') { s.phase = 'strike'; s.pt = 0; schedule(s); ui.set({ phase: 'strike', heat: s.heat, line: s.heat === 0 ? 'Strike as the ring closes and the steel flares.' : s.heat === 1 ? 'Faster now. The steel won’t wait.' : 'The last heat. Mind the swing in it.' }); }
       else if (u >= 1 && s.phase === 'back') { s.phase = 'heat'; s.pt = 0; s.heat++; ui.set({ phase: 'heat', heat: s.heat, line: 'Back in the fire. Pump!' }); }
     } else if (s.phase === 'strike') {
@@ -410,21 +416,26 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
       const iv = IV[s.heat];
       if (due(0) || due(iv * 1.1)) ring(0.22, 0.25, 1500);
       if (s.heat < 2) for (const bt of s.beats) if (due(bt)) tick(s.heat === 0 ? 1 : 0.5);
-      // The strike.
+      // The kingdom's clock: whole hundredths since the heat's first ring. Beats left 200 ms behind are missed first,
+      // then the strikes, as the kingdom replays them.
+      const cs = Math.floor(s.pt * 100), ms = cs * 10;
+      for (const i of forgeLetGo(s.beatsMs, s.done, ms)) { s.done[i] = false; judge(s, i, 'miss', spotOf(s.spots[i], V.hit)); clank(); ui.set({ line: 'Too slow! A crack runs.' }); }
+      // The strike. The hammer can't come down twice inside 120 ms; a strike with no room left to record it (the
+      // kingdom reads 256 digits) doesn't land.
       for (let k = 0; k < taps; k++) {
-        if (s.swing < 0.12) break; // the hammer is still coming down (the closest two beats are 0.35 s apart, so this only drops a double tap)
-        s.swing = 0; s.swingFrom = s.angle;
-        let best = -1, err = 9;
-        s.beats.forEach((bt, i) => { if (!s.done[i] && Math.abs(s.pt - bt) < Math.abs(err)) { err = s.pt - bt; best = i; } });
+        if (ms - s.lastMs < FORGE_SWING_MS) break;
+        if (hallPlay.moves.length + 3 + 3 * (HEATS - s.heat) > 256) break;
+        s.lastMs = ms; s.swing = 0; s.swingFrom = s.angle;
+        pushDigits(hallPlay.moves, cs, 3);
+        const [best, j] = forgeStrike(s.beatsMs, s.done, ms);
         const sp = spotOf(best >= 0 ? s.spots[best] : 0.5, V.hit);
-        if (best >= 0 && Math.abs(err) < 0.3) judge(s, best, Math.abs(err) < 0.07 ? 'perfect' : Math.abs(err) < 0.155 ? 'good' : 'miss', sp);
+        if (best >= 0 && j) { s.done[best] = false; judge(s, best, j, sp); }
         else { burst(700, 2, 0.12, 0.08); ui.set({ line: 'Wait for the ring.' }); }
-        if (best >= 0 && Math.abs(err) < 0.3 && Math.abs(err) >= 0.155) { clank(); s.shake = 0.25; spray(sp, 8, 0.4); }
+        if (j === 'miss') { clank(); s.shake = 0.25; spray(sp, 8, 0.4); }
       }
-      // A beat let go by.
-      s.beats.forEach((bt, i) => { if (!s.done[i] && s.pt > bt + 0.2) { judge(s, i, 'miss', spotOf(s.spots[i], V.hit)); clank(); ui.set({ line: 'Too slow! A crack runs.' }); } });
       if (s.done.every(Boolean) && s.pt > last + 0.55) {
         track.on = false;
+        pushDigits(hallPlay.moves, FORGE_END, 3); // the heat is over
         if (s.heat < HEATS - 1) { s.phase = 'back'; s.pt = 0; ui.set({ phase: 'back', line: 'It’s cooling. Back to the fire.' }); }
         else { s.phase = 'quench'; s.pt = 0; s.quench = 0; ui.set({ phase: 'quench', line: 'Into the trough.' }); }
       }
@@ -435,7 +446,7 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
       b.rotation.set(e * 0.5, -e * 0.6, e * 0.9);
       if (s.pt > 3.2 && !s.ended) {
         s.ended = true; s.phase = 'over';
-        const q = s.score / TOTAL, won = q >= 0.6;
+        const q = Math.floor(s.credit / FORGE_TOTAL) / 100, won = q >= 0.6;
         const name = q >= 0.9 ? 'A lord’s blade' : q >= 0.75 ? 'A knight’s sword' : q >= 0.6 ? 'A soldier’s blade' : q >= 0.4 ? 'A cracked practice blade' : 'Scrap iron';
         if (won) voice('lord', 6, 0); else voice('soldier', 4, 0);
         end({ won, score: Math.round(q * 100), grade: Math.max(0, (q - 0.6) / 0.4), line: `${name}: quality ${Math.round(q * 100)}%, ${s.perfects} perfect strikes, ${s.cracks.length} crack${s.cracks.length === 1 ? '' : 's'}. ${won ? 'House Draven will hang it in the hall.' : 'Draven needs 60%.'}` });

@@ -36,12 +36,12 @@ type Verdict struct {
 // Judged reports whether the kingdom can judge hall h yet. A hall that isn't
 // judged can be played, but a win there earns no favour.
 func Judged(h int) bool {
-	return h == Cups || h == Signals
+	return h == Cups || h == Signals || h == Asp || h == Forge
 }
 
 // Judge replays a round of hall h from its seed and the player's moves.
-// moves holds one move per byte (for example the slot lifted, or the lamp
-// answered); see each game's judge for its meaning.
+// moves holds one base-36 digit per byte (0 to 35: the slot lifted, the lamp
+// answered, or part of a tick count); see each game's judge for its meaning.
 func Judge(h int, seed uint32, moves []byte) Verdict {
 	if len(moves) > MaxMoves {
 		panic("halls: too many moves")
@@ -52,6 +52,15 @@ func Judge(h int, seed uint32, moves []byte) Verdict {
 	case Signals:
 		saved, _ := judgeSignals(seed, moves)
 		return grade(saved, SignalsToWin, SignalsMaxShips)
+	case Asp:
+		return aspVerdict(judgeAsp(seed, moves))
+	case Forge:
+		q := judgeForge(seed, moves)
+		v := Verdict{Score: q}
+		if q >= ForgeToWin {
+			v.Won, v.Grade = true, (q-ForgeToWin)*5/2
+		}
+		return v
 	}
 	panic("halls: this hall isn't judged yet")
 }

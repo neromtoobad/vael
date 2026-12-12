@@ -109,7 +109,7 @@ export function beginRound() {
     ready.then(() => enterHall(r.house, lib)).then(async (id) => {
       // Your dice were rolled on chain in the staking block: read them back before sitting down.
       if (lib) session.lib = await library(id).catch(() => undefined);
-      // Cups and Signals are played from the seed the contract rolled, so it can replay the round and judge it.
+      // The judged halls are played from the seed the kingdom rolled, so it can replay the round and judge it.
       if (JUDGED.includes(r.house)) hallPlay.seed = await hallSeed(id);
       session.busy = false; session.chainRound = id;
       note(lib ? `Staked ${LIB_STAKE} $CROWN at ${def.name} in Quillon's Library, on chain.` : `Played ${def.name} in the hall of House ${hallHouse(r.house).name}: ${cost} $CROWN entry, on chain.`, lib ? undefined : r.house);
@@ -148,7 +148,7 @@ export function endRound(res: Result) {
   session.payout = !res.won ? 0 : r.house === LIBRARY ? (session.staked === 0 ? LIB_STAKE : Math.round(session.staked * 1.9)) : Math.round(entryOf(r.house) * (1 + g));
   if (session.live) {
     // On chain the round is closed by the contract. In most halls it can't see the game, so a reported win moves no
-    // money and no favour (the entry already was the favour): it marks the hall won for the seals. In Cups and Signals
+    // money and no favour (the entry already was the favour): it marks the hall won for the seals. In the judged halls
     // it replays the moves and a win adds favour. The Library's bid was already settled by the contract.
     const round = session.chainRound;
     session.chainRound = undefined;

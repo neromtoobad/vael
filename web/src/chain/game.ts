@@ -59,8 +59,8 @@ export async function setName(name: string, quiet = false) {
 export const LIB_STAKE = 10;
 /** The Gate's toll: its trial is a drive the chain can't see, so its seal is paid for. */
 export const GATE_TOLL = 10;
-/** House indexes of the halls the kingdom judges on chain (gno/p/vael/halls: Signals 0, Cups 2). */
-export const JUDGED = [0, 2];
+/** House indexes of the halls the kingdom judges on chain (gno/p/vael/halls: Signals 0, Cups 2, the Asp 3, the Forge 5). */
+export const JUDGED = [0, 2, 3, 5];
 
 const seeds = new Map<number, number>();
 /** A Library secret, per round: sha256 of it is committed at the stake, and it is revealed with the bid. Kept in this
@@ -92,10 +92,10 @@ export async function enterHall(hall: number, library: boolean): Promise<number>
 }
 const secrets = new Map<number, string>();
 
-/** Close a hall round. In the halls the kingdom judges (Cups, Signals) `play` decides it: one digit per move, replayed
- *  against the round's seed; `won` and `grade` are ignored there. */
+/** Close a hall round. In the halls the kingdom judges `play` decides it: base-36 digits (0-35), replayed against the
+ *  round's seed (see gno/p/vael/halls); `won` and `grade` are ignored there. */
 export async function finishHall(round: number, won: boolean, grade: number, play?: number[]) {
-  const moves = (play ?? []).map((b) => String(Math.max(0, Math.min(9, b | 0)))).join('');
+  const moves = (play ?? []).slice(0, 256).map((b) => Math.max(0, Math.min(35, b | 0)).toString(36)).join('');
   const g = Math.round(Math.max(0, Math.min(1, grade)) * 100);
   const s = await call('Recording the round', 'realm', 'Finish', [round, won, g, moves], true);
   const f = ev(s, 'Finished');
