@@ -1,0 +1,93 @@
+// The judge's seat: open the realm with ?judge and it makes a funded testnet account by itself (the same name flow as
+// the sign-in dialog), then keeps a short checklist on screen. Each line is a claim from the README, the button that
+// tests it, and what should happen; it ticks itself from the contract's own view of your account, and every line
+// links to the account on the explorer, where each transaction it made is listed.
+import { useEffect, useState } from 'react';
+import { TOUCH, openPanel, usePlay } from './realm/play.ts';
+import { HOUSES } from './realm/layout.ts';
+import { STABLES } from './realm/places.ts';
+import { doorOf } from './realm/rooms.ts';
+import { nextHouse } from './realm/missions.ts';
+import { waypoint } from './Radar.tsx';
+import { join } from './chain/game.ts';
+import { CONTRACT, addrUrl, chain, units, useChain } from './chain/gno.ts';
+import { lordByName } from './chain/SignIn.tsx';
+
+export const JUDGE = typeof window !== 'undefined' && new URLSearchParams(location.search).has('judge');
+
+let started = false;
+async function seatJudge(set: (s: string) => void) {
+  if (started || chain.account) return;
+  started = true;
+  const tag = Math.random().toString(36).slice(2, 6);
+  try {
+    await lordByName(`judge-${tag}`, set);
+    set('');
+  } catch (e) { started = false; set(`Could not make the judge account: ${(e as Error).message}`); }
+}
+
+const route = (at: [number, number]) => { waypoint.at = at; openPanel(); };
+
+export function JudgeCard() {
+  const p = usePlay();
+  const c = useChain();
+  const [busy, setBusy] = useState('');
+  // On a phone it starts folded to one line, so it doesn't sit on the thumb stick.
+  const [open, setOpen] = useState(!TOUCH);
+  useEffect(() => { void seatJudge(setBusy); }, []);
+
+  const me = c.me, acct = c.account;
+  const house = me?.house ?? p.seat?.house ?? 0, h = HOUSES[house];
+  const first = nextHouse() ?? house, f = HOUSES[first];
+
+  const lines: { claim: string; how: string; expect: string; done: boolean; act?: [string, () => void] }[] = [
+    {
+      claim: 'Your banner is a house, on chain',
+      how: `Raises the banner of House ${h.name} (the Realm's join)`,
+      expect: 'the Realm records you as one of its players; its player count goes up',
+      done: me?.house !== undefined,
+      act: ['Raise it now', () => { void join(house).catch(() => {}); }],
+    },
+    {
+      claim: 'Hall rounds are paid in $CROWN',
+      how: `Ride to the hall at ${f.seat} and play one round`,
+      expect: '85% of the entry goes to the prize pot, 10% to the treasury and 5% is burned',
+      done: (me?.plays ?? 0) > 0,
+      act: ['Route to the hall', () => route([doorOf(f).x, doorOf(f).z])],
+    },
+    {
+      claim: 'Races are run and settled by the contract',
+      how: 'At the Hippodrome, bet on a house (or drive)',
+      expect: 'your $CROWN goes into the pool; after the race the contract runs the same race you watched and pays the winners',
+      done: !!me?.raced,
+      act: ['Route to the Hippodrome', () => route([STABLES[0], STABLES[1]])],
+    },
+  ];
+  const n = lines.filter((l) => l.done).length;
+  if (p.mode !== 'play' || p.game || p.racing) return null;
+
+  return (
+    <aside className={`judge${open ? '' : ' shut'}`} onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      <button className="judge-head" onClick={() => setOpen(!open)}>
+        <b>Judge’s checklist</b><span>{n}/{lines.length}</span><i>{open ? '–' : '+'}</i>
+      </button>
+      {open && (
+        <>
+          <p className="judge-acct">
+            {acct
+              ? <>Signed in as <a href={`${addrUrl(acct)}`} target="_blank" rel="noreferrer">{acct}</a>, made just now with test $CROWN and a little gas. Every transaction is listed there.</>
+              : busy || 'Making your judge account…'}
+          </p>
+          <ol>{lines.map((l) => (
+            <li key={l.claim} className={l.done ? 'done' : ''}>
+              <b>{l.done ? '✓ ' : ''}{l.claim}</b>
+              <span>{l.how}. <em>Expect:</em> {l.expect}.</span>
+              {l.act && acct && !l.done && <button onClick={l.act[1]} disabled={!!c.busy}>{l.act[0]}</button>}
+            </li>
+          ))}</ol>
+          <p className="judge-foot">Contract <a href={`${addrUrl(CONTRACT)}`} target="_blank" rel="noreferrer">{CONTRACT}</a> · a route button draws a purple line on the radar</p>
+        </>
+      )}
+    </aside>
+  );
+}
