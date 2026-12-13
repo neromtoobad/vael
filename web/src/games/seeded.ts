@@ -1,5 +1,5 @@
-// The halls the chain judges (the Vintner's Cups, Lantern Signals) are played from a seed the contract rolls at `enter`.
-// This is the same generator as chain/src/halls.rs, so the browser shows the shuffles and the ships the contract will
+// The halls the chain judges (the Vintner's Cups, Lantern Signals) are played from a seed the realm rolls at `enter`.
+// This is the same generator as chain/src/halls.rs, so the browser shows the shuffles and the ships the realm will
 // replay at `finish`. Change one, change the other. Off chain (practice) the seed is just random.
 
 /** mulberry32. `int(n)` and `chance(pct)` are exact integer maths, so they agree with Rust to the last bit. */
@@ -22,7 +22,7 @@ export class Rng {
 /** Sent in place of a lamp when the answer ran out of time (halls.rs TOO_SLOW). */
 export const TOO_SLOW = 9;
 
-/** The round's seed and what the player did, for the contract to replay. */
+/** The round's seed and what the player did, for the realm to replay. */
 export const hallPlay = {
   seed: undefined as number | undefined,
   moves: [] as number[],

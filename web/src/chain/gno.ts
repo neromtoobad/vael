@@ -14,7 +14,7 @@ import { NS, netOf } from './chains.ts';
 
 const ENV = ((import.meta as { env?: Record<string, unknown> }).env ?? {}) as { DEV?: boolean; VITE_GNO_NET?: string };
 /** The network the game plays on (VITE_GNO_NET). */
-export const CHAIN = { ...netOf(ENV.VITE_GNO_NET), robinhood: false, arbitrum: '' };
+export const CHAIN = netOf(ENV.VITE_GNO_NET);
 export const RPC = CHAIN.rpc;
 export const EXPLORER = CHAIN.web;
 /** The realms, by role. Gold is a GRC20 inside the kingdom realm. */

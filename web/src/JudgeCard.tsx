@@ -1,6 +1,6 @@
 // The judge's seat: open the realm with ?judge and it makes a funded testnet account by itself (the same name flow as
 // the sign-in dialog), then keeps a short checklist on screen. Each line is a claim from the README, the button that
-// tests it, and what should happen; it ticks itself from the contract's own view of your account, and every line
+// tests it, and what should happen; it ticks itself from the realm's own view of your account, and every line
 // links to the account on the explorer, where each transaction it made is listed.
 import { useEffect, useState } from 'react';
 import { TOUCH, openPanel, usePlay } from './realm/play.ts';
@@ -49,16 +49,16 @@ export function JudgeCard() {
       act: ['Raise it now', () => { void join(house).catch(() => {}); }],
     },
     {
-      claim: 'Hall rounds are paid in $CROWN',
+      claim: 'Hall rounds are paid in Gold',
       how: `Ride to the hall at ${f.seat} and play one round`,
       expect: '85% of the entry goes to the prize pot, 10% to the treasury and 5% is burned',
       done: (me?.plays ?? 0) > 0,
       act: ['Route to the hall', () => route([doorOf(f).x, doorOf(f).z])],
     },
     {
-      claim: 'Races are run and settled by the contract',
+      claim: 'Races are run and settled by the realm',
       how: 'At the Hippodrome, bet on a house (or drive)',
-      expect: 'your $CROWN goes into the pool; after the race the contract runs the same race you watched and pays the winners',
+      expect: 'your Gold goes into the pool; after the race the realm runs the same race you watched and pays the winners',
       done: !!me?.raced,
       act: ['Route to the Hippodrome', () => route([STABLES[0], STABLES[1]])],
     },
@@ -75,7 +75,7 @@ export function JudgeCard() {
         <>
           <p className="judge-acct">
             {acct
-              ? <>Signed in as <a href={`${addrUrl(acct)}`} target="_blank" rel="noreferrer">{acct}</a>, made just now with test $CROWN and a little gas. Every transaction is listed there.</>
+              ? <>Signed in as <a href={`${addrUrl(acct)}`} target="_blank" rel="noreferrer">{acct}</a>, made just now with Gold and a little gas. Every transaction is listed there.</>
               : busy || 'Making your judge account…'}
           </p>
           <ol>{lines.map((l) => (

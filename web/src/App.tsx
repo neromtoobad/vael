@@ -83,7 +83,7 @@ function Game() {
       <Loader />
       <Rotate />
       {mode !== 'play' && <header className="top">
-        <div className="mark">Crown</div>
+        <div className="mark">Vael</div>
         <div className="sub">The realm of Vael · eight houses · one Ashen Throne</div>
         <NearPill />
         <div className="top-actions">

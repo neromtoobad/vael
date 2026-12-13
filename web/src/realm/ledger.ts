@@ -1,13 +1,13 @@
-// The practice purse, kept in this browser for anyone who hasn't signed in: practice $CROWN (the same one token as on
+// The practice purse, kept in this browser for anyone who hasn't signed in: practice Gold (the same one token as on
 // chain, but play money here), decrees, ravens, marches and a chronicle. Every number here is local, and the HUD says so.
 import { HOUSES } from './layout.ts';
 import { emitPlay } from './play.ts';
 
 export interface Entry { t: number; text: string; house?: number }
 export interface Ledger {
-  /** Practice $CROWN in this browser. */
+  /** Practice Gold in this browser. */
   crown: number;
-  /** When the practice Mint last handed out $CROWN. */
+  /** When the practice Mint last handed out Gold. */
   claimedAt: number;
   people: number[];
   chronicle: Entry[];
@@ -19,7 +19,7 @@ export interface Ledger {
 const KEY = 'crown.practice';
 /** What the practice Mint hands out, once a day (the testnet faucet gives the same). */
 export const PRACTICE_CLAIM = 1000;
-/** Practice hall entries match the contract's: 20 $CROWN, 25 at House Marrow's hall. */
+/** Practice hall entries match the realm's: 20 Gold, 25 at House Marrow's hall. */
 export const practiceEntry = (h: number) => (h === 6 ? 25 : 20);
 
 /** The last thing of each kind you did, with a timestamp: missions watch these. */
@@ -49,7 +49,7 @@ function save(text?: string, house?: number) {
 export function claimPractice() {
   if (Date.now() - ledger.claimedAt < 86_400_000) return 0;
   ledger.crown += PRACTICE_CLAIM; ledger.claimedAt = Date.now();
-  save(`Took ${PRACTICE_CLAIM.toLocaleString()} practice $CROWN at the Aldous Mint.`);
+  save(`Took ${PRACTICE_CLAIM.toLocaleString()} practice Gold at the Aldous Mint.`);
   return PRACTICE_CLAIM;
 }
 /** Choose your house for practice play (on chain you join it at the Mint). */
@@ -57,25 +57,25 @@ export function choosePractice(h: number) {
   flags.bought = { h, t: Date.now() };
   save(`Stood with House ${HOUSES[h].name} at the Aldous Mint.`, h);
 }
-/** Spend practice $CROWN. False if the purse is short. */
+/** Spend practice Gold. False if the purse is short. */
 export function spend(amount: number, why: string, house?: number) {
   if (amount > ledger.crown + 1e-9) return false;
   ledger.crown -= amount;
-  save(`${why} (${fmt(amount)} practice $CROWN).`, house);
+  save(`${why} (${fmt(amount)} practice Gold).`, house);
   return true;
 }
 
 export const DECREES = [
-  { id: 'levy', name: 'Raise the levies', burn: 60, note: 'Burns $CROWN; more people come to the banner.' },
-  { id: 'bless', name: 'Bless the harvest', burn: 40, note: 'Burns $CROWN; the next harvest pays more.' },
-  { id: 'wall', name: 'Mend the walls', burn: 50, note: 'Burns $CROWN; your house is harder to take this season.' },
+  { id: 'levy', name: 'Raise the levies', burn: 60, note: 'Burns Gold; more people come to the banner.' },
+  { id: 'bless', name: 'Bless the harvest', burn: 40, note: 'Burns Gold; the next harvest pays more.' },
+  { id: 'wall', name: 'Mend the walls', burn: 50, note: 'Burns Gold; your house is harder to take this season.' },
 ] as const;
 export function decree(h: number, id: (typeof DECREES)[number]['id']) {
   const d = DECREES.find((x) => x.id === id)!;
   if (ledger.crown < d.burn) return false;
   ledger.crown -= d.burn;
   if (id === 'levy') ledger.people[h] += 6;
-  save(`House ${HOUSES[h].name} decreed: ${d.name.toLowerCase()} (${d.burn} practice $CROWN burned).`, h);
+  save(`House ${HOUSES[h].name} decreed: ${d.name.toLowerCase()} (${d.burn} practice Gold burned).`, h);
   return true;
 }
 export function raven(from: number, to: number, text: string) {
@@ -91,12 +91,12 @@ export function muster(from: number, to: number) {
 export function playBurn(h: number, amount: number, game: string) {
   if (amount > ledger.crown + 1e-9) return false;
   ledger.crown -= amount;
-  save(`Played ${game} in the hall of House ${HOUSES[h].name}: ${fmt(amount)} practice $CROWN entry.`, h);
+  save(`Played ${game} in the hall of House ${HOUSES[h].name}: ${fmt(amount)} practice Gold entry.`, h);
   return true;
 }
 export function note(text: string, house?: number) { save(text, house); }
-/** A reward: practice $CROWN into the purse (the HUD shows the "+" ticking up). */
-export function pay(amount: number, why: string) { ledger.crown += amount; lastPay.amount = amount; lastPay.t = Date.now(); save(`${why} (+${fmt(amount)} practice $CROWN).`); }
+/** A reward: practice Gold into the purse (the HUD shows the "+" ticking up). */
+export function pay(amount: number, why: string) { ledger.crown += amount; lastPay.amount = amount; lastPay.t = Date.now(); save(`${why} (+${fmt(amount)} practice Gold).`); }
 export const lastPay = { amount: 0, t: 0 };
 
 export const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e4 ? `${(n / 1e3).toFixed(1)}k` : Math.round(n).toLocaleString());

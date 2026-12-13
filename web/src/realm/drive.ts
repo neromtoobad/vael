@@ -46,7 +46,7 @@ export function raceKey(k: string) {
   if (k === 'a' || k === 'arrowleft') { steer(-1); return true; }
   if (k === 'd' || k === 'arrowright') { steer(1); return true; }
   if (k === ' ' && crack()) {
-    // Each whip costs 10 practice $CROWN from the purse, if you hold that much.
+    // Each whip costs 10 practice Gold from the purse, if you hold that much.
     if (ledger.crown >= 10) ledger.crown -= 10;
     emitPlay();
     return true;

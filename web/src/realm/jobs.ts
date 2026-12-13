@@ -4,7 +4,7 @@
 //   race     Rook, a rider for hire, from this town to the next by road, first one there;
 //   message  a letter to the giver in another town, against the clock;
 //   thief    a cutpurse runs off with their purse: catch him (on foot, or ride him down) and bring it back.
-// Paid in practice $CROWN, more for the longer roads. Jobs run alongside the story: while one is on, it has the
+// Paid in practice Gold, more for the longer roads. Jobs run alongside the story: while one is on, it has the
 // objective line, the radar and the beam, and the story's chapter waits underneath.
 import { CAPITAL, HOUSES, ROADS, routeBetween } from './layout.ts';
 import { marketLayout } from './Market.tsx';
@@ -218,7 +218,7 @@ function finish(ok: boolean, why: string) {
   if (ok) {
     jobs.done++;
     pay(j.pay, `Job: ${j.title}`);
-    story.card = { kind: 'passed', title: 'Job done', sub: `${j.title} · +${j.pay} practice $CROWN`, t: performance.now() };
+    story.card = { kind: 'passed', title: 'Job done', sub: `${j.title} · +${j.pay} practice Gold`, t: performance.now() };
   } else {
     note(`Job failed: ${j.title}. ${why}`);
     story.card = { kind: 'failed', title: 'Job failed', sub: why, t: performance.now() };

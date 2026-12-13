@@ -96,7 +96,7 @@ export function winning() {
 function news(seatHouse: number | undefined) {
   const hs = chain.realm?.houses;
   if (!hs?.length) return { leading: false };
-  // There are no house markets on chain any more (one coin, $CROWN), so no house is shut, dear or cheap.
+  // There are no house markets on chain any more (one coin, Gold), so no house is shut, dear or cheap.
   const lead = [...hs].sort((a, b) => units(b.favour) - units(a.favour))[0];
   const fresh = town.lastWin >= 0 && performance.now() / 1000 - town.lastWinAt < 15 * 60;
   return {

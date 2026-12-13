@@ -1,5 +1,5 @@
 // Chariot races at the Marlowe Hippodrome. The race is a pure function of its seed plus the whips cracked during it,
-// stepped at a fixed 10 Hz, so the contract (or anyone) can replay a result from the same inputs.
+// stepped at a fixed 10 Hz, so the realm (or anyone) can replay a result from the same inputs.
 import { useSyncExternalStore } from 'react';
 import { DT, laneLen, laneR, newRace, tick, type Race, type Runner } from './raceSim.ts';
 export * from './raceSim.ts';
@@ -17,7 +17,7 @@ export const live = {
   nextDriver: undefined as number | undefined,
   /** Called when a race the player drove has ended and the next one is about to start. */
   onEnd: undefined as ((r: Race) => void) | undefined,
-  /** The contract's latest race, as last read (chain/races.ts polls it). Shown on the track unless you are driving. */
+  /** The realm's latest race, as last read (chain/races.ts polls it). Shown on the track unless you are driving. */
   chain: undefined as ChainRaceView | undefined,
   version: 0,
 };
@@ -32,13 +32,13 @@ export interface ChainRaceView {
   settled: boolean; order: number[]; finishMs: number[];
   /** The simulator failed and every bet can be taken back. */
   voided?: boolean;
-  /** $CROWN backed on each house, and what the winners share once settled. */
+  /** Gold backed on each house, and what the winners share once settled. */
   pools: number[]; payout: number;
   /** Your ticket: bets per house, whips used, and what claiming would pay now. */
   ticket?: { bets: number[]; whips: number; claimed: boolean; owed?: number };
 }
 
-/** Put the contract's race on the track: built from its seed and laps, with every whip cracked on chain, and caught up
+/** Put the realm's race on the track: built from its seed and laps, with every whip cracked on chain, and caught up
  *  to the chain's clock. Rebuilt whenever a new whip lands, since a whip changes everything after it. */
 export function showChainRace(cv: ChainRaceView) {
   const prev = live.chain;
@@ -66,7 +66,7 @@ function catchUp(r: Race) {
   while (r.tick < whole) tick(r);
   live.acc = r.tick === whole ? (target - whole) * DT : 0;
 }
-/** Whether the contract race on the track still takes bets. */
+/** Whether the realm race on the track still takes bets. */
 export const betsOpen = () => !!live.chain && Date.now() < live.chain.offMs;
 /** Seconds to the off of the race on the track (chain races keep the chain's clock). */
 export function toOff(r: Race) { return r.chain ? Math.max(0, ((live.chain?.offMs ?? 0) - Date.now()) / 1000) : Math.max(0, PARADE - r.t); }

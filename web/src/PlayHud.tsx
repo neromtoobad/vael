@@ -7,7 +7,7 @@ import { PRACTICE_CLAIM, fmt, ledger } from './realm/ledger.ts';
 import { live, setWatch, useRace, laneLen, laneR, M, MID, standings } from './realm/race.ts';
 import { RaceHud } from './RaceHud.tsx';
 import { startDrive } from './realm/drive.ts';
-import { NearMark, RobinhoodChain } from './NearMark.tsx';
+import { NearMark, ChainMark } from './NearMark.tsx';
 import { FullMap, RaceTicker, Radar, openMap, waypoint } from './Radar.tsx';
 import { PLACES, STABLES } from './realm/places.ts';
 import { NearPill } from './NearMark.tsx';
@@ -132,10 +132,10 @@ function SeatPicker() {
           <NearMark size={22} />
           {c.account ? (
             <div><b>{c.me?.name || short(c.account)}</b><span>{c.me?.house !== undefined
-              ? `${fmt(c.balance)} $CROWN. You ride under the banner of House ${HOUSES[c.me.house].name}. Hall rounds and bets all sign in this browser, with no popups.`
-              : `${fmt(c.balance)} $CROWN. Pick your banner below. Hall rounds and bets all sign in this browser, with no popups.`}</span></div>
+              ? `${fmt(c.balance)} Gold. You ride under the banner of House ${HOUSES[c.me.house].name}. Hall rounds and bets all sign in this browser, with no popups.`
+              : `${fmt(c.balance)} Gold. Pick your banner below. Hall rounds and bets all sign in this browser, with no popups.`}</span></div>
           ) : (
-            <div><b>Sign in to play</b><span>With Google or just a name. You get a key in this browser, a little gas and some test $CROWN on {CHAIN.name}. No wallet needed.</span></div>
+            <div><b>Sign in to play</b><span>Just pick a name. You get a key in this browser, a little GNOT for gas and your first Gold on {CHAIN.name}. No wallet needed.</span></div>
           )}
           {!c.account && <button type="button" className="near-btn" onClick={() => openSignIn(name)} disabled={!!c.busy}>Sign in</button>}
           {c.error && !c.busy && <p className="err">{c.error}</p>}
@@ -203,7 +203,7 @@ function MintPanel() {
   return onChain() ? <ChainMint /> : <PracticeMint />;
 }
 
-/** On chain the Mint hands out test $CROWN from the faucet. */
+/** On chain the Mint hands out Gold from the faucet. */
 function ChainMint() {
   const c = useChain();
   const me = c.me;
@@ -213,23 +213,23 @@ function ChainMint() {
   return (
     <>
       <div className="eyebrow">The Aldous Mint · {CHAIN.name}</div>
-      <h2>Test $CROWN</h2>
-      <div className="mint-on"><RobinhoodChain h={22} href={`${addrUrl(ADDR.token)}`} /><span>$CROWN is live on {CHAIN.name}{CHAIN.robinhood ? ', an Arbitrum chain' : ''}</span></div>
-      <p className="lede">Every hall round, Library stake, race bet and whip is paid in $CROWN. Of every fee, 85% goes to the realm’s prize pot, 10% to the treasury and 5% is burned.</p>
+      <h2>Test Gold</h2>
+      <div className="mint-on"><ChainMark h={22} href={`${addrUrl(ADDR.token)}`} /><span>Gold is minted by the kingdom realm on {CHAIN.name}</span></div>
+      <p className="lede">Every hall round, Library stake, race bet and whip is paid in Gold. Of every fee, 85% goes to the realm’s prize pot, 10% to the treasury and 5% is burned.</p>
       <dl className="stats">
-        <div><dt>You hold</dt><dd>{fmt(c.balance)} $CROWN</dd></div>
-        <div><dt>Gas</dt><dd>{c.eth.toFixed(5)} ETH</dd></div>
+        <div><dt>You hold</dt><dd>{fmt(c.balance)} Gold</dd></div>
+        <div><dt>Gas</dt><dd>{c.eth.toFixed(2)} GNOT</dd></div>
       </dl>
       <div className="trade">
-        <button className="go" disabled={!!c.busy || wait > 0} onClick={() => void claimFaucet().catch(() => {})}>Claim 1,000 test $CROWN</button>
+        <button className="go" disabled={!!c.busy || wait > 0} onClick={() => void claimFaucet().catch(() => {})}>Claim 1,000 Gold</button>
         <span className="honest">{wait > 0 ? `Once a day. Next claim in ${Math.floor(mins / 60)} h ${mins % 60} min.` : 'Once a day, from the faucet.'}</span>
       </div>
-      <p className="honest">Live testnet: the <a href={`${addrUrl(ADDR.token)}`} target="_blank" rel="noreferrer">$CROWN token</a> and the <a href={`${addrUrl(CONTRACT)}`} target="_blank" rel="noreferrer">Realm contract</a>. Everything signs in this browser.</p>
+      <p className="honest">Gold lives in the <a href={`${addrUrl(ADDR.token)}`} target="_blank" rel="noreferrer">kingdom realm</a> on {CHAIN.name}, with the <a href={`${addrUrl(ADDR.races)}`} target="_blank" rel="noreferrer">Hippodrome</a> beside it. Everything signs in this browser.</p>
     </>
   );
 }
 
-/** Off chain the Mint hands out practice $CROWN, kept in this browser. */
+/** Off chain the Mint hands out practice Gold, kept in this browser. */
 function PracticeMint() {
   usePlay();
   const [msg, setMsg] = useState('');
@@ -239,18 +239,18 @@ function PracticeMint() {
     <>
       <div className="eyebrow">The Aldous Mint · practice purse</div>
       <h2>One coin: the crown</h2>
-      <p className="lede">Every hall round, bet and whip in Vael is paid in $CROWN. The house stands you your first round in every hall.</p>
+      <p className="lede">Every hall round, bet and whip in Vael is paid in Gold. The house stands you your first round in every hall.</p>
       <dl className="stats">
-        <div><dt>You hold</dt><dd>{fmt(ledger.crown)} practice $CROWN</dd></div>
+        <div><dt>You hold</dt><dd>{fmt(ledger.crown)} practice Gold</dd></div>
         <div><dt>Your banner</dt><dd>House {HOUSES[play.seat!.house].name}</dd></div>
       </dl>
       <div className="trade">
-        <button className="go" disabled={!ready} onClick={() => void claimPracticeCrown().then((n) => setMsg(n ? `+${fmt(n)} practice $CROWN.` : ''))}>
-          {ready ? `Take ${PRACTICE_CLAIM.toLocaleString()} practice $CROWN` : `Next handout at ${new Date(next).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+        <button className="go" disabled={!ready} onClick={() => void claimPracticeCrown().then((n) => setMsg(n ? `+${fmt(n)} practice Gold.` : ''))}>
+          {ready ? `Take ${PRACTICE_CLAIM.toLocaleString()} practice Gold` : `Next handout at ${new Date(next).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
         </button>
       </div>
       {msg && <p className="slip">{msg}</p>}
-      <p className="honest">Practice $CROWN lives in this browser and is worth nothing.{OFFLINE ? '' : ` Sign in to play for real test $CROWN on ${CHAIN.name}.`}</p>
+      <p className="honest">Practice Gold lives in this browser and is worth nothing.{OFFLINE ? '' : ` Sign in to play for real Gold on ${CHAIN.name}.`}</p>
     </>
   );
 }
@@ -345,8 +345,8 @@ function RacePanel({ onGo }: { onGo: () => void }) {
         <button className="go" onClick={() => { startDrive(); onGo(); }}>{race.chain ? 'Drive in a practice heat' : run ? 'Take the reins in the next race' : 'Take the reins'}</button>
         <button className="ghost" onClick={() => { setWatch(true); onGo(); }}>{onChain() ? 'Watch and bet' : 'Watch from the stands'}</button>
       </div>
-      {onChain() && <p className="honest">The races are run by the contract: you bet test $CROWN and crack whips (10 $CROWN each), but you can’t drive them. Driving is a practice heat.</p>}
-      <p className="honest">Each move is logged with its tick, so the contract can replay the race and check the result.</p>
+      {onChain() && <p className="honest">The races are run by the realm: you bet Gold and crack whips (10 Gold each), but you can’t drive them. Driving is a practice heat.</p>}
+      <p className="honest">Each move is logged with its tick, so the realm can replay the race and check the result.</p>
       {live.race.backed !== undefined && <p className="slip">You have backed House {HOUSES[live.race.backed].name} in this race.</p>}
     </>
   );
@@ -359,7 +359,7 @@ function Pause() {
   return (
     <div className="pause" onClick={(e) => { if (e.target === e.currentTarget) pause(false); }}>
       <nav>
-        <div className="pause-mark">Crown</div>
+        <div className="pause-mark">Vael</div>
         <div className="pause-sub">{play.seat!.name} · House {h.name} · {h.seat}</div>
         <button onClick={() => pause(false)}>Resume</button>
         <button onClick={() => { pause(false); openMap(true); }}>Map of Vael</button>
@@ -399,7 +399,7 @@ function RoadBook() {
       <div className="anytime">{([
         ['H', 'The Marlowe Hippodrome', 'drive a chariot, or bet on the race', [STABLES[0], STABLES[1]]],
         ['L', 'Quillon’s Library', 'Liar’s Dice for a stake', [libDoor().out[0], libDoor().out[1]]],
-        ['$', 'The Aldous Mint', c.account ? 'test $CROWN from the faucet' : 'practice $CROWN', [mint.x, mint.z]],
+        ['$', 'The Aldous Mint', c.account ? 'Gold from the faucet' : 'practice Gold', [mint.x, mint.z]],
         [HOUSES[mine].name[0], `Your hall at ${HOUSES[mine].seat}`, roomOf(mine).gameName, [doorOf(HOUSES[mine]).x, doorOf(HOUSES[mine]).z]],
       ] as [string, string, string, [number, number]][]).map(([icon, name, what, at]) => (
         <button key={name} className={icon === 'H' ? 'race' : ''} onClick={() => { waypoint.at = at; openPanel(); }}>

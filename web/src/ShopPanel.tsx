@@ -1,4 +1,4 @@
-// The counter in a tavern, a smithy or a shop: what the keeper sells, for practice $CROWN, and what you already have.
+// The counter in a tavern, a smithy or a shop: what the keeper sells, for practice Gold, and what you already have.
 import { useState } from 'react';
 import { openPanel, usePlay } from './realm/play.ts';
 import { fmt, ledger } from './realm/ledger.ts';
@@ -39,7 +39,7 @@ export function ShopPanel() {
         </>
       )}
       {msg && <p className="slip">{msg}</p>}
-      <dl className="stats"><div><dt>You hold</dt><dd>{fmt(ledger.crown)} practice $CROWN</dd></div></dl>
+      <dl className="stats"><div><dt>You hold</dt><dd>{fmt(ledger.crown)} practice Gold</dd></div></dl>
       <p className="honest">Paid from your practice purse in this browser, never on chain.</p>
     </>
   );

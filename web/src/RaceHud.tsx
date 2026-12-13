@@ -1,10 +1,10 @@
 // The race card: what is running at the Hippodrome, the standings, odds, your bet and your whips.
-// On chain the race on the track is the contract's: bets and whips are test $CROWN, and the result is the one the
+// On chain the race on the track is the realm's: bets and whips are Gold, and the result is the one the
 // contract computes by running the same whole-number race this screen draws.
 import { useEffect, useState } from 'react';
 import { HOUSES } from './realm/layout.ts';
 import './realm/caller.ts'; // the race caller listens to the race from here on
-import { NearMark, RobinhoodChain } from './NearMark.tsx';
+import { NearMark, ChainMark } from './NearMark.tsx';
 import { M, back, betsOpen, crack, laneLen, laneR, live as liveRace, odds, setWatch, standings, toOff, useRace } from './realm/race.ts';
 import { ADDR, addrUrl, onChain, txUrl, useChain } from './chain/gno.ts';
 import { join } from './chain/game.ts';
@@ -79,7 +79,7 @@ export function RaceHud() {
   const mine = cv.ticket?.bets ?? [];
   const myBet = mine.reduce((a, b) => a + b, 0);
   const backedH = mine.length ? mine.indexOf(Math.max(...mine)) : -1;
-  // The contract only lets a ticket holder whip: back a team first.
+  // The realm only lets a ticket holder whip: back a team first.
   const whipHouse = backedH >= 0 && mine[backedH] > 0 ? backedH : undefined;
   const whipOpen = r.phase !== 'parade' && cv.startMs !== undefined && Date.now() < cv.startMs + WHIP_SECS * 1000;
   const open = betsOpen();
@@ -92,36 +92,36 @@ export function RaceHud() {
       <div className="eyebrow">Marlowe Hippodrome · race {cv.n} · {cv.laps} {cv.laps > 1 ? 'laps' : 'lap'} · <span className="near-word"><NearMark size={11} /></span></div>
       <h2>{r.cup.name}</h2>
       <div className="race-status">{status}</div>
-      {win !== undefined && <div className="winner" style={{ ['--c' as string]: HOUSES[win].colors[0] }}>The contract ran it: <b>House {HOUSES[win].name}</b> wins</div>}
+      {win !== undefined && <div className="winner" style={{ ['--c' as string]: HOUSES[win].colors[0] }}>The realm ran it: <b>House {HOUSES[win].name}</b> wins</div>}
       {open && (
-        <div className="stakes">Stake {STAKES.map((s) => <button key={s} className={s === stake ? 'on' : ''} onClick={() => setStake(s)}>{s} $CROWN</button>)}<small>You hold {fmt(c.balance)} $CROWN. 5% of all bets is taken out; the winners share the rest.</small></div>
+        <div className="stakes">Stake {STAKES.map((s) => <button key={s} className={s === stake ? 'on' : ''} onClick={() => setStake(s)}>{s} Gold</button>)}<small>You hold {fmt(c.balance)} Gold. 5% of all bets is taken out; the winners share the rest.</small></div>
       )}
       <Standings
         order={order}
         backed={backedH >= 0 && mine[backedH] > 0 ? backedH : undefined}
         odds={(ru) => (cv.pools[ru.house] > 0 ? `${((total * 0.95) / cv.pools[ru.house]).toFixed(1)}×` : '—')}
-        sub={(h) => (cv.pools[h] > 0 ? `${fmt(cv.pools[h])} $CROWN` : '')}
+        sub={(h) => (cv.pools[h] > 0 ? `${fmt(cv.pools[h])} Gold` : '')}
         action={open ? (h) => <button className="back" disabled={busy || c.balance < stake} onClick={() => void bet(h, stake).catch(() => {})}>{mine[h] > 0 ? `+${stake}` : 'Back'}</button> : undefined}
       />
-      {myBet > 0 && <div className="slip">Your bets: {mine.map((b, h) => (b > 0 ? `${fmt(b)} $CROWN on ${HOUSES[h].name}` : '')).filter(Boolean).join(', ')}.</div>}
+      {myBet > 0 && <div className="slip">Your bets: {mine.map((b, h) => (b > 0 ? `${fmt(b)} Gold on ${HOUSES[h].name}` : '')).filter(Boolean).join(', ')}.</div>}
       {whipOpen && whipHouse !== undefined && (
         <button className="whip" disabled={busy || whipsLeft <= 0 || c.balance < WHIP_COST} onClick={() => void (c.me?.house === undefined && play.seat ? join(play.seat.house) : Promise.resolve()).then(() => whip(whipHouse)).catch(() => {})}>
           Crack the whip for {HOUSES[whipHouse].name}
-          <small>{whipsLeft} left · {WHIP_COST} $CROWN{c.balance < WHIP_COST ? ` · you hold ${fmt(c.balance)}` : ''}</small>
+          <small>{whipsLeft} left · {WHIP_COST} Gold{c.balance < WHIP_COST ? ` · you hold ${fmt(c.balance)}` : ''}</small>
         </button>
       )}
-      {whipOpen && whipHouse === undefined && <div className="slip">Back a team to crack the whip for it. A whip costs {WHIP_COST} $CROWN.</div>}
-      {!cv.settled && cv.startMs !== undefined && !whipOpen && <div className="slip">The whips are in. The contract is running the race to settle it; the realm pays that gas (about 0.0001 ETH).</div>}
-      {cv.settled && pays > 0 && <button className="whip" disabled={busy} onClick={() => void collect().catch(() => {})}>{cv.voided ? `Take back your ${fmt(pays)} $CROWN` : `Collect ${pays.toFixed(2)} $CROWN`}</button>}
-      {cv.settled && cv.ticket?.claimed && <div className="slip">Collected. The $CROWN is in your account.</div>}
+      {whipOpen && whipHouse === undefined && <div className="slip">Back a team to crack the whip for it. A whip costs {WHIP_COST} Gold.</div>}
+      {!cv.settled && cv.startMs !== undefined && !whipOpen && <div className="slip">The whips are in. The Hippodrome realm is running the race on chain to settle it; the realm's keeper pays that gas (about 0.45 GNOT).</div>}
+      {cv.settled && pays > 0 && <button className="whip" disabled={busy} onClick={() => void collect().catch(() => {})}>{cv.voided ? `Take back your ${fmt(pays)} Gold` : `Collect ${pays.toFixed(2)} Gold`}</button>}
+      {cv.settled && cv.ticket?.claimed && <div className="slip">Collected. The Gold is in your account.</div>}
       {cv.voided && <div className="slip">This race was void: the simulator failed, so every bet can be taken back.</div>}
       {cv.settled && !cv.voided && myBet > 0 && pays === 0 && !cv.ticket?.claimed && win !== undefined && <div className="slip">{HOUSES[win].name} won; your teams didn’t. Your stake stays in the pot for the winners.</div>}
       {cv.settled && <button className="ghost" disabled={busy} onClick={() => void callRace().catch(() => {})}>Call the next race</button>}
       <Rivals feed={feed} race={cv.n} />
       <div className="foot">
         <span className="mono">{cv.startMs !== undefined ? `seed ${cv.seed.toString(16).padStart(8, '0')}` : 'seed not drawn yet'} · {cv.whips.length} whips</span>
-        <RobinhoodChain h={20} href={`${addrUrl(ADDR.races)}`} />
-        <span className="on-near">Seeded by the block that starts it, after betting closes, so no bettor could know the result. The contract runs this same race to settle it. <a href={`${addrUrl(ADDR.races)}`} target="_blank" rel="noreferrer">contract</a></span>
+        <ChainMark h={20} href={`${addrUrl(ADDR.races)}`} />
+        <span className="on-near">Seeded by the block that starts it, after betting closes, so no bettor could know the result. The realm runs this same race to settle it. <a href={`${addrUrl(ADDR.races)}`} target="_blank" rel="noreferrer">contract</a></span>
       </div>
       <button className="ghost leave" onClick={() => setWatch(false)}>Leave the stands</button>
     </aside>
@@ -140,7 +140,7 @@ function Rivals({ feed, race, onNear }: { feed?: Feed; race?: number; onNear?: b
       <ul>
         {moves.map((e) => {
           const who = rivalOf(feed, e.who);
-          const what = e.kind === 'bet' ? `${fmt(e.amount ?? 0)} $CROWN on ${HOUSES[e.house ?? 0].name}` : e.kind === 'whip' ? `whips ${HOUSES[e.house ?? 0].name}` : `collects ${(e.amount ?? 0).toFixed(2)} $CROWN`;
+          const what = e.kind === 'bet' ? `${fmt(e.amount ?? 0)} Gold on ${HOUSES[e.house ?? 0].name}` : e.kind === 'whip' ? `whips ${HOUSES[e.house ?? 0].name}` : `collects ${(e.amount ?? 0).toFixed(2)} Gold`;
           return (
             <li key={`${e.t}-${e.who}-${e.kind}`}>
               <i style={{ background: HOUSES[e.house ?? who?.house ?? 0].colors[0] }} />

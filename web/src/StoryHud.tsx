@@ -227,8 +227,8 @@ export function Status() {
     <div className={`status ${show ? '' : 'quiet'} ${play.game ? 'in-game' : ''}`} style={{ ['--c' as string]: h.colors[0] }}>
       <div className="money"><NearMark size={16} />{purse.toFixed(2)}{paid && <em>+{lastPay.amount}</em>}</div>
       <div className="coinrow">{onChain()
-        ? <>House {h.name}<small className="live"> · $CROWN · testnet</small></>
-        : <>House {h.name} · practice $CROWN</>}</div>
+        ? <>House {h.name}<small className="live"> · Gold · testnet</small></>
+        : <>House {h.name} · practice Gold</>}</div>
       <div className="when">{when}</div>
       <div className="crowns" title={`Renown ${story.saved.renown}`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < crowns ? 'on' : ''}>♛</i>)}</div>
     </div>
@@ -248,7 +248,7 @@ export function WatchHud() {
     <div className={`watch-hud ${fresh ? 'fresh' : ''}`}>
       <div className="marks">{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < l ? 'on' : ''} />)}</div>
       <b>{what}</b>
-      <span>{lose > 0.02 ? 'Out of sight. Keep it up and they lose you.' : `Lose them, hide indoors, or let them catch you and pay ${FINE[l]} practice $CROWN.`}</span>
+      <span>{lose > 0.02 ? 'Out of sight. Keep it up and they lose you.' : `Lose them, hide indoors, or let them catch you and pay ${FINE[l]} practice Gold.`}</span>
       <div className="lose"><em style={{ width: `${lose * 100}%` }} /></div>
     </div>
   );

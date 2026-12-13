@@ -21,9 +21,9 @@ export class Oops extends Component<Props, State> {
     return (
       <div className="oops" role="alert">
         <div className="oops-card">
-          <small>Crown</small>
+          <small>Vael</small>
           <h2>Something broke</h2>
-          <p>{this.props.soft ? 'Part of the screen stopped working. Your seat, your $CROWN and your road are safe.' : 'The realm stopped drawing. Your seat, your $CROWN and your road are safe.'}</p>
+          <p>{this.props.soft ? 'Part of the screen stopped working. Your seat, your Gold and your road are safe.' : 'The realm stopped drawing. Your seat, your Gold and your road are safe.'}</p>
           <div className="go">
             {again && <button onClick={() => this.setState({ error: undefined })}>Carry on</button>}
             <button className={again ? 'ghost' : ''} onClick={() => location.reload()}>Reload the realm</button>

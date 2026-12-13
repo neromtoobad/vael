@@ -303,7 +303,7 @@ function pass(m: Mission) {
   saved.renown += m.reward.renown;
   if (m.reward.title) saved.titles.push(m.reward.title);
   persist();
-  // The story is kept in this browser. On the practice purse a chapter pays practice $CROWN; on chain the halls, races
+  // The story is kept in this browser. On the practice purse a chapter pays practice Gold; on chain the halls, races
   // and bets you played along the way were the real transactions.
   const live = onChain();
   if (!live) pay(m.reward.near * 10, `Chapter done: ${m.title}`);
@@ -311,7 +311,7 @@ function pass(m: Mission) {
   story.card = {
     kind: 'passed',
     title: m.house !== undefined ? `House ${HOUSES[m.house].name} yields` : m.id === 'crown' ? 'The throne is yours' : 'Chapter done',
-    sub: [m.title, m.house !== undefined ? `${n} of ${road().length} houses` : '', live ? '' : `+${m.reward.near * 10} practice $CROWN`, m.reward.title ?? ''].filter(Boolean).join(' · '),
+    sub: [m.title, m.house !== undefined ? `${n} of ${road().length} houses` : '', live ? '' : `+${m.reward.near * 10} practice Gold`, m.reward.title ?? ''].filter(Boolean).join(' · '),
     t: performance.now(),
   };
   emitPlay();

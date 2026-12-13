@@ -1,6 +1,6 @@
 // The chariot race itself: a pure function of its seed, its laps and the whips cracked during it, stepped at a fixed
 // 10 Hz. It runs on whole numbers only, because the EVM has no floating point: contracts-race/src/RaceSim.sol is the
-// same code in Solidity, and the contract runs it to settle a race, so the browser's replay and the chain's result agree
+// same code in Solidity, and the realm runs it to settle a race, so the browser's replay and the chain's result agree
 // to the bit (web/tools/race-fixture.ts writes contracts-race/test/fixtures/races.json from this file; forge checks it).
 // Keep the two in step: same operations, same order, same constants.
 //
@@ -145,7 +145,7 @@ export class Runner {
   get whip() { return this.whipT * DT; }
   /** Seconds after the off when the team crossed the line. */
   get finish(): number | undefined { return this.finUs > 0 ? this.finUs / 1e6 : undefined; }
-  /** The finish as the contract reports it: whole milliseconds, rounded. */
+  /** The finish as the realm reports it: whole milliseconds, rounded. */
   get finishMs(): number | undefined { return this.finUs > 0 ? tdiv(this.finUs + 500, 1000) : undefined; }
   /** Distance travelled in units along its own lane. */
   get dist() { return this.distI / 1e7; }
@@ -165,11 +165,11 @@ export interface Race {
   rand: () => number; doneAt?: number;
   /** The house whose chariot the player drives, if any: its lord neither steers nor whips. */
   driver?: number;
-  /** A race the contract called: its clock is the chain's and it is settled there. */
+  /** A race the realm called: its clock is the chain's and it is settled there. */
   chain?: boolean;
 }
 
-/** Race n of the practice calendar, or (with `seed` and `laps`) a race the contract called. */
+/** Race n of the practice calendar, or (with `seed` and `laps`) a race the realm called. */
 export function newRace(n: number, seed = seedOf(n) >>> 0, laps?: number): Race {
   const rand = rng(seed);
   const lanes = IDS.slice();
@@ -255,7 +255,7 @@ export function standings(r: Race) {
     a.finUs > 0 && b.finUs > 0 ? a.finUs - b.finUs : a.finUs > 0 ? -1 : b.finUs > 0 ? 1 : b.pI - a.pI);
 }
 
-/** Run a whole race the way the contract settles it (no player driving): every team over the line, or MAX_TICKS.
+/** Run a whole race the way the realm settles it (no player driving): every team over the line, or MAX_TICKS.
  *  `finishMs` is 0 for a team that never finished. Matches `RaceSim.run` in contracts-race. */
 export function runRace(seed: number, laps: number, whips: readonly (readonly [number, number])[]) {
   const r = newRace(0, seed >>> 0, laps);

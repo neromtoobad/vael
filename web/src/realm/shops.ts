@@ -1,6 +1,6 @@
 // More places to go in: a tavern, a smithy and a shop in every town (the capital and the eight seats), each in a real
 // house a few strides from the town's well, with a painted sign hanging over the door and a lamp beside it. Walk up
-// and press E to go in. Inside, the keeper sells what each place sells, in practice $CROWN only:
+// and press E to go in. Inside, the keeper sells what each place sells, in practice Gold only:
 //   tavern  a drink and the talk of the town (a rumour that's true: the next lord on your road, work going, the Watch);
 //           a round for the room, after which nobody here saw a thing (the Watch loses you); a bed till morning.
 //   smithy  new shoes for your horses (the chariot runs faster) or iron-rimmed wheels (the whip comes back sooner).
@@ -159,7 +159,7 @@ export function tickGoods(dt: number) {
 }
 
 export function buy(g: Good, s: Shop) {
-  if (!spend(g.price, `Bought ${g.name.toLowerCase()} at ${where(s)}`)) return `Not enough practice $CROWN: it’s ${g.price}.`;
+  if (!spend(g.price, `Bought ${g.name.toLowerCase()} at ${where(s)}`)) return `Not enough practice Gold: it’s ${g.price}.`;
   goods[g.id] = 24;
   return `${g.name}: ${g.does.charAt(0).toLowerCase()}${g.does.slice(1)} For a day of play.`;
 }

@@ -11,7 +11,7 @@ const CLERK: Record<string, string> = {
 };
 let clerkAt = -1e9, lastClerk = '';
 
-/** What the clerk says. The house markets are gone (one coin now, $CROWN), so it's plain small talk. */
+/** What the clerk says. The house markets are gone (one coin now, Gold), so it's plain small talk. */
 function clerkLine() {
   return 'mint.calm';
 }

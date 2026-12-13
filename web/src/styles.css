@@ -668,7 +668,7 @@ html.touch .sealbar span { display: none; }
 .race-card .rivals li a { color: inherit; text-decoration: underline; text-decoration-color: var(--near); text-underline-offset: 2px; }
 .race-card .rivals li small { display: block; font: italic 13px/1.3 var(--serif); color: var(--ink-2); }
 
-/* Sign in: Google, a name, or a wallet */
+/* Sign in: a name, and a key in this browser */
 .signin-scrim { z-index: 60; }
 .panel.signin { --c: var(--near); width: min(440px, 100%); gap: 12px; }
 .signin .x { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: var(--ink-2); font-size: 22px; line-height: 1; padding: 4px; }
@@ -755,20 +755,17 @@ html.touch .judge.shut { width: auto; }
 .board small { font: 12px/1 var(--sans); color: var(--ink-2); }
 .board .fav { font: 600 13px/1 var(--mono); }
 
-/* The official Robinhood Chain logo: white on black only (Robinhood Chain brand guidelines), at least 20px tall, with
-   clear space about the width of its "R" all round, and nothing laid over it. */
-.rhc { display: inline-flex; align-items: center; background: #000; padding: calc(var(--h, 20px) * 0.5) calc(var(--h, 20px) * 0.7); border-radius: 6px; line-height: 0; flex: none; }
-.rhc img { display: block; height: var(--h, 20px); width: auto; }
+/* gno.land, in words: the network the realm runs on. */
+.gno-mark { display: inline-flex; align-items: center; font: 500 calc(var(--h, 20px) * 0.8)/1 var(--mono); color: #fff; background: #000; padding: calc(var(--h, 20px) * 0.3) calc(var(--h, 20px) * 0.55); border-radius: 6px; text-decoration: none; flex: none; letter-spacing: -0.01em; }
+.gno-mark b { font-weight: 700; }
 .near-pill { gap: 10px; padding: 0 12px 0 0; }
 .near-pill .net, .signin-on span, .mint-on span, .loader-on span { font: 600 11px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
 .loader-on em { font: italic 400 13px/1 var(--serif, Georgia, serif); color: var(--ink-2); }
-/* Arbitrum, said in words beside the Robinhood Chain logo (never drawn on it), and a chain's name where there is no logo. */
-.near-pill .arb { font: 600 11px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: #9dccff; padding-left: 10px; border-left: 1px solid rgba(255,255,255,0.18); }
 .chain-name { font: 700 12px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: #000; padding: 6px 10px; border-radius: 6px; text-decoration: none; }
 .loader-on { margin-top: 26px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .signin-on, .mint-on { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
 .mint-on span { text-transform: none; letter-spacing: 0; font-size: 13px; }
-.race-card .foot .rhc { margin: 4px 0; }
+.race-card .foot .gno-mark { margin: 4px 0; }
 
 a.proof-link { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
 footer a { color: var(--gold); margin: 0 10px; }

@@ -9,7 +9,7 @@ import { nearestFree } from './collide.ts';
 
 export type Crime = 'knock' | 'cart' | 'chariot' | 'watchman';
 const WEIGHT: Record<Crime, number> = { knock: 1, cart: 2, chariot: 3, watchman: 2 };
-/** What they fine you at each level, in practice $CROWN. */
+/** What they fine you at each level, in practice Gold. */
 export const FINE = [0, 20, 40, 75, 120, 200];
 
 export const watch = {
@@ -48,6 +48,6 @@ export function caught() {
   }
   watch.level = 0; watch.unseen = 0; watch.caught++;
   const short = paid < fine ? ` They wanted ${fine}, but that's all you had.` : '';
-  say([{ who: 'A watchman of Vael', text: `That's enough, my lord. The fine is ${paid} practice $CROWN.${short} Mind the law in Vael.` }]);
+  say([{ who: 'A watchman of Vael', text: `That's enough, my lord. The fine is ${paid} practice Gold.${short} Mind the law in Vael.` }]);
   emitPlay();
 }

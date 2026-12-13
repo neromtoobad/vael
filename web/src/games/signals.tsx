@@ -398,7 +398,7 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
     look: LOOK.clone(), echo: -1, echoT: 0, placed: false, warn: 9, early: false, shipI: 160,
   });
   useMemo(() => { ui.reset(); }, []);
-  // Every ship's sequence comes from the round's generator: the contract's seed, so it can replay every lamp you
+  // Every ship's sequence comes from the round's generator: the realm's seed, so it can replay every lamp you
   // answered and judge the night itself (chain/src/halls.rs, `sig_ship`).
   const rng = useMemo(() => roundRng(), []);
   if (import.meta.env.DEV) Object.assign(window, { __sig: { st, press: (i: number) => press(i) } });
@@ -458,7 +458,7 @@ function Play({ room, end }: { room: Room; end: (r: Result) => void }) {
     sparks.emit(tmp.set(LAMP_X, TOP_Y + 3.6, lampZ(i)), 14, LAMP_RGB[i], 6, 1.2, 1.1, 0.6);
     if (s.phase !== 'answer') return;
     const want = s.seq[s.got.length];
-    hallPlay.moves.push(i); // every lamp answered, right or wrong: what the contract replays
+    hallPlay.moves.push(i); // every lamp answered, right or wrong: what the realm replays
     s.idle = 0; s.warn = 9;
     if (i !== want) { founder(`${cap(LAMP_NAMES[i])} was wrong: she wanted ${LAMP_NAMES[want]}.`); return; }
     s.got.push(i);
