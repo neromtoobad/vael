@@ -29,13 +29,23 @@ PKGS=(
 ONLY=("${@:2}")
 
 # On the network at all, live or waiting for review.
-status() { gnokey query vm/qpkgmeta_json -data "$1" -remote "$RPC" 2>/dev/null | sed -n 's/.*"status":"\([a-z]*\)".*/\1/p'; }
+# Onyx's RPC sometimes times out: try a few times, and print nothing (never fail) if it can't tell.
+status() {
+  local out i
+  for i in 1 2 3 4; do
+    out="$(/usr/bin/timeout 20 gnokey query vm/qpkgmeta_json -data "$1" -remote "$RPC" 2>/dev/null || true)"
+    case "$out" in *'"status":"'*) printf '%s' "$out" | sed -n 's/.*"status":"\([a-z]*\)".*/\1/p'; return 0 ;; esac
+    sleep 2
+  done
+  return 0
+}
 wanted() { [ ${#ONLY[@]} -eq 0 ] && return 1; for d in "${ONLY[@]}"; do [ "$d" = "$1" ] && return 0; done; return 1; }
 
 for line in "${PKGS[@]}"; do
   read -r dir path <<<"$line"
+  if [ ${#ONLY[@]} -gt 0 ] && ! wanted "$dir"; then echo "· $path left as it is"; continue; fi
   st="$(status "$path")"
-  if [ ${#ONLY[@]} -gt 0 ] && ! wanted "$dir"; then echo "· $path left as it is ($st)"; continue; fi
+  [ -z "$st" ] && echo "  ($path: Onyx didn't answer the status check; sending anyway)"
   if [ ${#ONLY[@]} -eq 0 ] && [ -n "$st" ] && [ "$st" != "absent" ]; then echo "✓ $path is already on $NET ($st)"; continue; fi
   if [ "$st" = "live" ]; then echo "✗ $path is live on $NET and can't be replaced"; exit 1; fi
   echo "→ deploying $path to $NET ($CHAIN)"
