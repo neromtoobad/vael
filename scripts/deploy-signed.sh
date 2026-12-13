@@ -20,7 +20,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$ROOT/.deploy/$NET"
 
 # The key's address, from the local keybase (no password needed).
-addr() { gnokey list "${HOME_FLAG[@]}" | sed -n "s/^[0-9]*\. $KEY (.*addr: \(g1[a-z0-9]*\).*/\1/p" | head -1; }
+addr() { gnokey list ${HOME_FLAG[@]+"${HOME_FLAG[@]}"} | sed -n "s/^[0-9]*\. $KEY (.*addr: \(g1[a-z0-9]*\).*/\1/p" | head -1; }
 
 # Ask the RPC, up to 30 times, 20 s each.
 ask() {
@@ -47,7 +47,7 @@ prepare)
     case "$d" in p/*) path="gno.land/p/$A/${d#p/}" ;; r/*) path="gno.land/r/$A/${d#r/}" ;; *) echo "bad dir $d"; exit 1 ;; esac
     [ "$d" = r/vael ] && path="gno.land/r/$A/vael"
     f="$DIR/$(printf %02d $i)-$(echo "$d" | tr / _).json"
-    gnokey maketx addpkg "${HOME_FLAG[@]}" -pkgdir "$ROOT/gno/$d" -pkgpath "$path" \
+    gnokey maketx addpkg ${HOME_FLAG[@]+"${HOME_FLAG[@]}"} -pkgdir "$ROOT/gno/$d" -pkgpath "$path" \
       -gas-wanted 600000000 -gas-fee 600000ugnot -max-deposit 30000000ugnot -broadcast=false "$KEY" > "$f"
     echo "prepared $path  (sequence $((seq + i)))"
     i=$((i + 1))
@@ -61,7 +61,7 @@ sign)
     case "$f" in *.signed.json) continue ;; esac
     echo "signing $(basename "$f") (sequence $((SEQ + i)))"
     cp "$f" "${f%.json}.signed.json"
-    gnokey sign "${HOME_FLAG[@]}" -tx-path "${f%.json}.signed.json" -chainid "$CHAIN" \
+    gnokey sign ${HOME_FLAG[@]+"${HOME_FLAG[@]}"} -tx-path "${f%.json}.signed.json" -chainid "$CHAIN" \
       -account-number "$NUM" -account-sequence $((SEQ + i)) "$KEY"
     i=$((i + 1))
   done
@@ -74,7 +74,7 @@ send)
     n=0
     while :; do
       n=$((n + 1))
-      out="$(/usr/bin/timeout 60 gnokey broadcast "${HOME_FLAG[@]}" -remote "$RPC" "$f" 2>&1 || true)"
+      out="$(/usr/bin/timeout 60 gnokey broadcast ${HOME_FLAG[@]+"${HOME_FLAG[@]}"} -remote "$RPC" "$f" 2>&1 || true)"
       if printf '%s' "$out" | grep -q 'OK!'; then printf '%s\n' "$out" | tee "$f.sent"; break; fi
       if printf '%s' "$out" | grep -qiE 'deadline exceeded|unable to send request|502|503|504|EOF|connection (refused|reset)|timeout'; then
         [ $n -ge 200 ] && { echo "gave up after $n tries"; exit 1; }
