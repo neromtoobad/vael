@@ -68,17 +68,24 @@ sign)
   echo "signed $i. Next: scripts/deploy-signed.sh send $NET"
   ;;
 send)
+  # shellcheck disable=SC1091
+  . "$DIR/account"; A="$(addr)"; i=0
+  # The account's sequence on chain right now, or nothing if the RPC didn't answer.
+  seqnow() { /usr/bin/timeout 20 gnokey query auth/accounts/"$A" -remote "$RPC" 2>/dev/null | sed -n 's/.*"sequence": *"\([0-9]*\)".*/\1/p' || true; }
   for f in "$DIR"/*.signed.json; do
+    want=$((SEQ + i)); i=$((i + 1))
     [ -e "$f.sent" ] && { echo "✓ $(basename "$f") already sent"; continue; }
-    echo "→ sending $(basename "$f")"
+    echo "→ sending $(basename "$f") (sequence $want)"
     n=0
     while :; do
-      n=$((n + 1))
-      out="$(/usr/bin/timeout 60 gnokey broadcast ${HOME_FLAG[@]+"${HOME_FLAG[@]}"} -remote "$RPC" "$f" 2>&1 || true)"
+      n=$((n + 1)); [ $n -gt 300 ] && { echo "gave up after $n tries"; exit 1; }
+      code=0; out="$(/usr/bin/timeout 60 gnokey broadcast ${HOME_FLAG[@]+"${HOME_FLAG[@]}"} -remote "$RPC" "$f" 2>&1)" || code=$?
       if printf '%s' "$out" | grep -q 'OK!'; then printf '%s\n' "$out" | tee "$f.sent"; break; fi
-      if printf '%s' "$out" | grep -qiE 'deadline exceeded|unable to send request|502|503|504|EOF|connection (refused|reset)|timeout'; then
-        [ $n -ge 200 ] && { echo "gave up after $n tries"; exit 1; }
-        echo "  try $n: the RPC didn't answer, trying again"; sleep 5; continue
+      # It may have landed even though the answer was lost: the account's sequence then moved past it.
+      now="$(seqnow)"
+      if [ -n "$now" ] && [ "$now" -gt "$want" ]; then echo "landed (the account is at sequence $now)" | tee "$f.sent"; break; fi
+      if [ $code -eq 124 ] || [ -z "$out" ] || printf '%s' "$out" | grep -qiE 'deadline exceeded|unable to send request|unable to call|502|503|504|EOF|connection (refused|reset)|timeout|bad gateway'; then
+        echo "  try $n: no answer from the RPC, trying again"; sleep 5; continue
       fi
       echo "✗ the chain refused it:"; printf '%s\n' "$out"; exit 1
     done
