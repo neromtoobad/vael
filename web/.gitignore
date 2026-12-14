@@ -3,3 +3,6 @@
 
 # built from server/lord.ts by npm run build:api
 api/lord.js
+
+# the demo clip, served from the site; too big to keep in git (source: gnome-tavern/media)
+public/media/vael-demo.mp4

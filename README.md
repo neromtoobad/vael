@@ -6,6 +6,8 @@ wins by replaying your moves, and runs every race to the millisecond. The browse
 
 - **Play:** https://vael.nerom.site (no wallet, no extension: a key is made in your browser and topped up with a
   little GNOT for gas)
+- **Demo clip (1:44, real play on Onyx):** https://vael.nerom.site/media/vael-demo.mp4: sign-in, a Cups round
+  judged on chain, a race bet, whipped and settled by the realm, then the realm pages
 - **Kingdom realm (testnet):** https://onyx.testnets.gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/vael
 - **Hippodrome realm (testnet):** https://onyx.testnets.gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/hippodrome
 - **Mainnet (gnoland-1):** same paths on https://gno.land, deployed with the same key (link added here once live)
