@@ -1,2 +1,5 @@
 .vercel
 .env*
+
+# built from server/lord.ts by npm run build:api
+api/lord.js

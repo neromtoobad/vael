@@ -1,7 +1,7 @@
 // Vael on gno.land: the kingdom realm (Gold, houses, halls, the Library, seals, seasons) and the Hippodrome realm,
 // and a game key kept in this browser.
 //
-// Signing in (just a name; see SignIn.tsx and api/lord.ts) leaves the player's own key in this browser. Every call is
+// Signing in (just a name; see SignIn.tsx and server/lord.ts) leaves the player's own key in this browser. Every call is
 // signed here with it: no wallet, no popups. The sign-in server sends a little GNOT for gas and storage. Gold comes
 // from the kingdom's own Mint (vael.Claim), on chain. Realms move Gold themselves, so there is nothing to approve.
 //
@@ -322,7 +322,7 @@ async function send(to: Target, func: string, args: readonly (string | number | 
 
 // ---------- Keeping a player in GNOT ----------
 // gno.land charges gas, and a storage deposit when a realm keeps more of your state (about 0.5 GNOT for a first claim
-// or a first bet). Below TOP_UP the drip (api/lord.ts) sends more, once the browser shows a small proof of work.
+// or a first bet). Below TOP_UP the drip (server/lord.ts) sends more, once the browser shows a small proof of work.
 const TOP_UP = 1.5;
 /** A small proof of work: about a second here, and it keeps a script from draining the drip. */
 export async function work(address: string, zeros: number) {

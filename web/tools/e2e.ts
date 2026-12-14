@@ -1,5 +1,5 @@
 // End to end on Robinhood Chain testnet, through the game's own chain layer (src/chain/evm.ts: the same signing,
-// approvals, receipt decoding and error messages the browser uses) and the sign-in server's own code (api/lord.ts,
+// approvals, receipt decoding and error messages the browser uses) and the sign-in server's own code (server/lord.ts,
 // with the env from .env.local, which is never printed). Run from web/: node tools/e2e.ts [--no-race]
 //
 // It makes a new player by name (proof of work, gas and test $CROWN from the drip), names them, joins a house, plays a
@@ -8,7 +8,7 @@
 // race sim against the contract's result), and reads the leaderboard from events. Every transaction hash is printed.
 import { createHash } from 'node:crypto';
 import { loadEnv } from 'vite';
-import { lord } from '../api/lord.ts';
+import { lord } from '../server/lord.ts';
 import { ADDR, EXPLORER, call, chain, ev, newKey, pub, refresh, signInLord, units, wei, type Sent } from '../src/chain/evm.ts';
 import { racesAbi, realmAbi } from '../src/chain/abi.ts';
 import { Rng } from '../src/games/seeded.ts';
