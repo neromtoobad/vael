@@ -10,6 +10,9 @@ import { ADDR, call, chain, ev, evalRaw, firstValue, onChain, qs, units, view } 
 /** Matches the realm: betting closes at the off; the race starts (its seed drawn then), and whips count for the first
  *  40 s from the start. */
 export const WHIP_SECS = 40;
+/** Block time trails the wall clock (about 7 s on Onyx), and the realm times the off and the whip window by block
+ *  time: wait this long past each before asking it to start or settle. */
+export const CLOCK_LAG_SECS = 12;
 /** What a whip costs, in Gold (hippodrome.whipCost). */
 export const WHIP_COST = 10;
 /** The smallest bet, in Gold (hippodrome.minBet). */
@@ -53,15 +56,17 @@ export async function pollRace() {
     const now = Date.now();
     // At the off anyone may start the race: the realm draws its seed then, after the last bet. A whip or a settle
     // would start it too; starting it now just shows the race running sooner, to whoever is watching.
-    if (!cv.settled && cv.startMs === undefined && now > cv.offMs + 1500 && (cv.ticket || live.watch) && !starting.has(cv.n)) {
+    if (!cv.settled && cv.startMs === undefined && now > cv.offMs + CLOCK_LAG_SECS * 1000 && (cv.ticket || live.watch) && !starting.has(cv.n)) {
       starting.add(cv.n);
-      call('Starting the race: the seed is drawn on chain', 'races', 'StartRace', [cv.n], true).catch(() => {}).finally(() => void pollRace());
+      call('Starting the race: the seed is drawn on chain', 'races', 'StartRace', [cv.n], true)
+        .catch(() => { setTimeout(() => starting.delete(cv.n), 5_000); }) // not off yet by block time: try again
+        .finally(() => void pollRace());
     }
     // Anyone may settle a race once the whip window has closed: the realm runs it. Settling is the heaviest call in the
     // game (a 3-lap race used ~435M gas, ~0.45 GNOT), more than a new player's drip, so the realm's keeper (/api/lord)
     // settles it for everyone. A lord with plenty of GNOT may still settle it themself.
     const runFrom = cv.startMs ?? cv.offMs;
-    if (!cv.settled && now > runFrom + (WHIP_SECS + 2) * 1000 && !settling.has(cv.n)) {
+    if (!cv.settled && now > runFrom + (WHIP_SECS + CLOCK_LAG_SECS) * 1000 && !settling.has(cv.n)) {
       settling.add(cv.n);
       const mine = chain.eth >= SETTLE_ETH * 3;
       (mine ? call('Settling the race on chain', 'races', 'Settle', [cv.n], true).then(() => undefined) : keeperSettle())

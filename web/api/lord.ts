@@ -26,6 +26,7 @@ const LOW = 1.5 * UGNOT; // top up below this (the browser asks below the same l
 const FLOOR = 20 * UGNOT; // keep this much in the drip wallet (settling a race costs ~0.45 GNOT)
 const POW = '0000'; // 16 bits: about a second in a browser
 const WHIP_SECS = 40;
+const CLOCK_LAG_SECS = 15; // block time trails the wall clock; Settle refuses until block time passes the window
 const HIPPODROME = `${NS}/hippodrome`;
 
 type Env = Record<string, string | undefined>;
@@ -86,12 +87,21 @@ async function keeper(env: Env): Promise<Reply> {
   const r = await view<{ settled: boolean; started: boolean; startedAtMs: number; offAt: number }>(provider, `RaceJSON(${race})`);
   if (r.settled) return { status: 200, body: { race, waiting: 'already settled' } };
   const from = r.started ? r.startedAtMs : r.offAt * 1000;
-  if (Date.now() < from + (WHIP_SECS + 2) * 1000) return { status: 200, body: { race, waiting: 'still running' } };
+  // The realm checks the whip window against block time, which trails the wall clock (about 7 s on Onyx), so wait a
+  // little past it, and treat a refusal just after the window as "not yet".
+  const closes = from + (WHIP_SECS + CLOCK_LAG_SECS) * 1000;
+  if (Date.now() < closes) return { status: 200, body: { race, waiting: 'still running' } };
   const me = await wallet.getAddress();
   if ((await balance(provider, me)) < 2 * UGNOT) return fail(503, "the realm's gas wallet is empty right now");
   const msg = { caller: me, send: '', max_deposit: '', pkg_path: HIPPODROME, func: 'Settle', args: [String(race)] };
   const tx = (gas: bigint) => ({ messages: [{ type_url: '/vm.m_call', value: MsgCall.encode(msg).finish() }], fee: fee(gas), memo: '', signatures: [] } as unknown as Tx);
-  const gas = await wallet.estimateGas(await wallet.signTransaction(tx(1_500_000_000n), decodeTxMessages));
+  let gas: bigint;
+  try {
+    gas = await wallet.estimateGas(await wallet.signTransaction(tx(1_500_000_000n), decodeTxMessages));
+  } catch (e) {
+    if (Date.now() < closes + 60_000) return { status: 200, body: { race, waiting: 'the chain clock is catching up' } };
+    throw e;
+  }
   const signed = await wallet.signTransaction(tx((gas * 12n) / 10n), decodeTxMessages);
   const out = await wallet.sendTransaction(signed, TransactionEndpoint.BROADCAST_TX_COMMIT) as unknown as { hash: string; deliver_tx: { ResponseBase: { Error: unknown; Log: string } } };
   if (out.deliver_tx.ResponseBase.Error) return fail(502, `settling race ${race} failed: ${out.deliver_tx.ResponseBase.Log.slice(0, 120)}`);
