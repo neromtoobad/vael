@@ -4,7 +4,7 @@
 hall games for your house and bet on chariot races. The kingdom realm on gno.land rolls every seed, judges the hall
 wins by replaying your moves, and runs every race to the millisecond. The browser only draws it.
 
-- **Play:** https://vael.nerom.site (plays on the Onyx testnet; no wallet, no extension: a key is made in your browser and topped up with a
+- **Play:** https://vael.nerom.site (plays on gno.land mainnet; no wallet, no extension: a key is made in your browser and topped up with a
   little GNOT for gas)
 - **Demo clip (1:44, real play on Onyx):** https://vael.nerom.site/media/vael-demo.mp4: sign-in, a Cups round
   judged on chain, a race bet, whipped and settled by the realm, then the realm pages

@@ -12,6 +12,7 @@
 //
 // Env:
 //   GNO_NET: local | onyx | mainnet (default onyx)
+//   DRIP_FLOOR_GNOT: GNOT the drip keeps back for settling races (default 20)
 //   DRIP_MNEMONIC: the drip wallet's words; it pays for gas and settles races. On GNO_NET=local the well-known dev
 //                  key (test1, funded by scripts/dev.sh) is used when this is unset.
 import { createHash } from 'node:crypto';
@@ -23,7 +24,9 @@ const TEST1 = 'source bonus chronic canvas draft south burst lottery vacant surf
 const UGNOT = 1_000_000;
 const DRIP = 3 * UGNOT; // gas and storage for a new player's first ~30 moves
 const LOW = 1.5 * UGNOT; // top up below this (the browser asks below the same line)
-const FLOOR = 20 * UGNOT; // keep this much in the drip wallet (settling a race costs ~0.45 GNOT)
+// Keep this much in the drip wallet for the race keeper (settling a race costs ~0.45 GNOT). DRIP_FLOOR_GNOT sets it
+// (mainnet runs on a small budget: 3); 20 by default.
+const floor = (env: Env) => (Number(env.DRIP_FLOOR_GNOT) || 20) * UGNOT;
 const POW = '0000'; // 16 bits: about a second in a browser
 const WHIP_SECS = 40;
 const CLOCK_LAG_SECS = 15; // block time trails the wall clock; Settle refuses until block time passes the window
@@ -52,7 +55,7 @@ const balance = async (p: GnoJSONRPCProvider, a: string) => Number(await p.getBa
 async function open(env: Env) {
   const { provider, wallet } = await clients(env);
   if (!wallet) return false;
-  return (await balance(provider, await wallet.getAddress())) > FLOOR + DRIP;
+  return (await balance(provider, await wallet.getAddress())) > floor(env) + DRIP;
 }
 
 const fee = (gas: bigint) => ({ gas_wanted: gas, gas_fee: `${(gas + 999n) / 1000n}ugnot` });
