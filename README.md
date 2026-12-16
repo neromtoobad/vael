@@ -4,29 +4,33 @@
 hall games for your house and bet on chariot races. The kingdom realm on gno.land rolls every seed, judges the hall
 wins by replaying your moves, and runs every race to the millisecond. The browser only draws it.
 
-- **Play:** https://vael.nerom.site (no wallet, no extension: a key is made in your browser and topped up with a
+- **Play:** https://vael.nerom.site (plays on the Onyx testnet; no wallet, no extension: a key is made in your browser and topped up with a
   little GNOT for gas)
 - **Demo clip (1:44, real play on Onyx):** https://vael.nerom.site/media/vael-demo.mp4: sign-in, a Cups round
   judged on chain, a race bet, whipped and settled by the realm, then the realm pages
-- **Kingdom realm (testnet):** https://onyx.testnets.gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/vael
-- **Hippodrome realm (testnet):** https://onyx.testnets.gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/hippodrome
-- **Mainnet (gnoland-1):** same paths on https://gno.land, deployed with the same key (link added here once live)
+- **Kingdom realm (mainnet):** https://gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/vael
+- **Hippodrome realm (mainnet):** https://gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/hippodrome
+- **Same realms on the Onyx testnet:** https://onyx.testnets.gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/vael and
+  https://onyx.testnets.gno.land/r/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/hippodrome
 
 Built for the Gnome Tavern hackathon. The 3D client started as Crown, our earlier game on an EVM chain; every rule,
 coin and race in it was rewritten as Gno realms and packages for this entry.
 
 ## What runs on chain
 
-Five packages, about 3,600 lines of Gno, all live on the Onyx testnet (`status: live`, enabled by the package
-approvers):
+Five packages, about 3,600 lines of Gno, live on gno.land mainnet (`gnoland-1`, deployed Dec 16 with the same key,
+enabled after passing GPAS) and on the Onyx testnet (`status: live`, enabled by the package approvers):
 
-| Path (`gno.land/…/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/…`) | What it does | Onyx height |
-|---|---|---|
-| `p/…/vael/rng` | mulberry32, the one random generator both the realm and the browser use | 1,809,728 |
-| `p/…/vael/chariot` | The race simulator: 8 chariots, laps, lanes, whips, tick by tick. 78 races from the browser's sim match it bit for bit (`fixtures_test.gno`) | 1,809,733 |
-| `p/…/vael/halls` | The hall judges: Lantern Signals, the Vintner's Cups, the Asp Pit and the Forge are replayed from the round's seed and the player's moves | 1,827,100 |
-| `r/…/vael` | The kingdom: Gold (a GRC20 in the grc20reg registry), the Mint, houses, hall rounds, the Library (Liar's Dice with commit-reveal), the Seven Wardens' seals, seasons and the crown | 1,827,174 |
-| `r/…/hippodrome` | The Marlowe Hippodrome: pari-mutuel races in Gold. Bets, whips, the seed draw, settling and payouts | 1,827,175 |
+| Path (`gno.land/…/g1luxa504d5zy5h4k8kclherhpf98umtjnm46y5z/…`) | What it does | Mainnet height | Onyx height |
+|---|---|---|---|
+| `p/…/vael/rng` | mulberry32, the one random generator both the realm and the browser use | 2,323,963 | 1,809,728 |
+| `p/…/vael/chariot` | The race simulator: 8 chariots, laps, lanes, whips, tick by tick. 78 races from the browser's sim match it bit for bit (`fixtures_test.gno`) | 2,323,964 | 1,809,733 |
+| `p/…/vael/halls` | The hall judges: Lantern Signals, the Vintner's Cups, the Asp Pit and the Forge are replayed from the round's seed and the player's moves | 2,323,965 | 1,827,100 |
+| `r/…/vael` | The kingdom: Gold (a GRC20 in the grc20reg registry), the Mint, houses, hall rounds, the Library (Liar's Dice with commit-reveal), the Seven Wardens' seals, seasons and the crown | 2,323,966 | 1,827,174 |
+| `r/…/hippodrome` | The Marlowe Hippodrome: pari-mutuel races in Gold. Bets, whips, the seed draw, settling and payouts | 2,323,967 | 1,827,175 |
+
+Mainnet deploy transactions (account 3265168, sequences 0 to 4): rng `F78BBA4C…3300D6`, chariot `3E344094…380B33`,
+halls `F119727F…D7DB7F`, vael `2D878514…908110`, hippodrome `ECEFA964…542C0A`.
 
 Open either realm in gnoweb: they render their own pages (houses and favour, players, seasons, the race card, past
 races with every whip), straight from realm state.
